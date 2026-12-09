@@ -41,7 +41,7 @@ in
         above = 3;
         for = "0s";
         severity = "warning";
-        summary = "{{ $labels.namespace }}/{{ $labels.pod }} container {{ $labels.container }} restarted {{ $values.B.Value }} times in an hour";
+        summary = "{{ $labels.namespace }}/{{ $labels.pod }} container {{ $labels.container }} restarted {{ printf `%.0f` $values.B.Value }} times in an hour";
         dashboardUid = "services";
       };
       deployment-short = g.alert {
