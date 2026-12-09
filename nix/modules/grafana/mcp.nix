@@ -16,7 +16,7 @@ let
       export GRAFANA_URL=$HOMELAB_MCP_URL
       GRAFANA_EXTRA_HEADERS=$(printf '{"X-WEBAUTH-USER":"%s","X-WEBAUTH-ROLE":"Viewer"}' "$HOMELAB_MCP_USER")
       export GRAFANA_EXTRA_HEADERS
-      exec mcp-grafana -t stdio --disable-write \
+      exec mcp-grafana -t stdio --disable-write --usage-stats=disabled \
         --enabled-tools search,datasource,prometheus,loki,alerting,dashboard,folder,navigation,annotations
     '';
   };
