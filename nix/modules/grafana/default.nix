@@ -129,6 +129,7 @@ in
     ./metrics.nix
     ./alerting.nix
     ./alerts-dashboard.nix
+    ./mcp.nix
     ../alloy/alerts.nix
   ];
   config = lib.mkIf cfg.enable {

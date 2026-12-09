@@ -172,6 +172,49 @@
         "type": "github"
       }
     },
+    "homelab-development": {
+      "inputs": {
+        "docs": [
+          "docs"
+        ],
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "homelab-monitoring": [],
+        "homelab-shared": [
+          "homelab-shared"
+        ],
+        "homelab-storage": [
+          "homelab-storage"
+        ],
+        "kube-generators": [
+          "kube-generators"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "paseo": "paseo",
+        "setup-secrets": [
+          "setup-secrets"
+        ],
+        "systems": [
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796846508,
+        "narHash": "sha256-4KHMymWea6ULtuMc4QLiIHrU8Tg6jPDuxIwgS0Icx24=",
+        "owner": "nixos-homelab",
+        "repo": "development",
+        "rev": "7e2a897f60311a57da3cda6c1574a787223445a1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos-homelab",
+        "repo": "development",
+        "type": "github"
+      }
+    },
     "homelab-shared": {
       "inputs": {
         "docs": "docs_2",
@@ -387,10 +430,33 @@
         "type": "github"
       }
     },
+    "paseo": {
+      "inputs": {
+        "nixpkgs": [
+          "homelab-development",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796480268,
+        "narHash": "sha256-3Ep7S/r+JzB9VZveR+wGPBNTTdaEsKMzfzGOKC1lG7w=",
+        "owner": "getpaseo",
+        "repo": "paseo",
+        "rev": "47f784aaa0b0fdb2fb3572d6c86b2c0727f2dbf9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "getpaseo",
+        "ref": "v0.19.2",
+        "repo": "paseo",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "docs": "docs",
         "flake-parts": "flake-parts",
+        "homelab-development": "homelab-development",
         "homelab-shared": "homelab-shared",
         "homelab-storage": "homelab-storage",
         "kube-generators": "kube-generators_2",
