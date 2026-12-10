@@ -196,10 +196,9 @@
             # The VM tests, under the NixOS test driver (needs KVM): `nix build .#nixosTests.<name>`. They stay out of the
             # checks, so a plain `nix flake check` takes minutes; CI runs both
             legacyPackages.nixosTests = {
-              # Grafana with storage's PostgreSQL on one node on k3s' bundled network
-              grafana = import ./nix/tests/grafana.nix { inherit self inputs pkgs; };
-              # Alloy shipping the pods' and the journal's logs to Loki on one node on k3s' bundled network
-              logs = import ./nix/tests/logs.nix { inherit self inputs pkgs; };
+              # Grafana with storage's PostgreSQL, and Alloy shipping the pods' and the journal's logs to Loki, on one node
+              # on k3s' bundled network
+              monitoring = import ./nix/tests/monitoring.nix { inherit self inputs pkgs; };
             };
             # That the VM tests evaluate, without building or running them
             checks.nixos-tests = pkgs.writeText "nixos-tests" (

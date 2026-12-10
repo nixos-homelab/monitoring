@@ -1,7 +1,7 @@
 name: Check
 
 # The flake's checks: the manifests the modules send to the cluster, validated without a cluster, dead Nix code, and
-# Grafana with PostgreSQL on one node in a VM
+# Grafana with PostgreSQL, Alloy and Loki on one node in a VM
 on:
   push:
     branches: [main]

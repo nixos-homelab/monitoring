@@ -1,20 +1,17 @@
-# Grafana on one node with k3s' bundled network (no networking modules) and storage's PostgreSQL, under the NixOS
-# test driver. What the grafana check can't see: the dashboards as the kubelet mounts them, PostgreSQL behind
-# Grafana, the env reaching the pod. Mimir, Alloy and the exporters stay off; Grafana doesn't need them to start
+# Grafana, Alloy and Loki on one node with k3s' bundled network (no networking modules) and storage's PostgreSQL,
+# under the NixOS test driver. What the grafana check can't see: the dashboards as the kubelet mounts them, PostgreSQL
+# behind Grafana, the env reaching the pod. What the logs check can't see: Alloy tailing the pods through the API server
+# (its RBAC, the node filter), reading the node's journal through the hostPath (the gid, the machine id), and reaching
+# Loki past the policies. Mimir and the exporters stay off; Grafana doesn't need them to start
 {
   self,
   inputs,
   pkgs,
 }:
 pkgs.testers.runNixOSTest {
-  name = "grafana";
+  name = "monitoring";
   nodes.node =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
+    { lib, pkgs, ... }:
     {
       imports =
         lib.attrValues inputs.homelab-shared.nixosModules
@@ -26,8 +23,10 @@ pkgs.testers.runNixOSTest {
         k3s = {
           bundledNetworking = true;
           dataDir = lib.mkForce "/var/lib/k3s";
+          # A VM boot imports every image, as the first boot of an installed system does
+          zstdImages = true;
         };
-        # The volumes of PostgreSQL, directories on the node
+        # The volumes of PostgreSQL, Alloy and Loki, directories on the node
         local-path.enable = true;
         workloads.securityContext = {
           runAsUser = 900;
@@ -40,26 +39,29 @@ pkgs.testers.runNixOSTest {
           homeDashboard = "check";
           dashboards.check.dashboard = import ../checks/dashboard.nix { inherit (self.lib) grafana; };
         };
+        alloy.enable = true;
+        loki.enable = true;
+      };
+      # The units a real machine has, which store the Secrets as soon as k3s is up, before the pods that need them start
+      setup-secrets = {
+        enable = true;
+        autoSetup = true;
       };
       # On a real machine a filesystem of its own, which exists before k3s starts
       systemd.tmpfiles.rules = [
         "d /var/lib/k3s 0700 root root -"
       ];
-      # The CLI the test runs in place of the activation and service a real machine has, and the test's HTTP client
-      environment.systemPackages = [
-        config.setup-secrets.script
-        pkgs.curl
-      ];
+      environment.systemPackages = [ pkgs.curl ];
       # k3s waits for a default route; the test network has none
       networking.defaultGateway = {
         address = "192.168.1.254";
         interface = "eth1";
       };
       virtualisation = {
-        memorySize = 4096;
-        cores = 2;
+        memorySize = 6144;
+        cores = 4;
         diskSize = 8192;
       };
     };
-  testScript = builtins.readFile ./grafana.py;
+  testScript = builtins.readFile ./monitoring.py;
 }
