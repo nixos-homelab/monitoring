@@ -23,8 +23,6 @@ pkgs.testers.runNixOSTest {
         k3s = {
           bundledNetworking = true;
           dataDir = lib.mkForce "/var/lib/k3s";
-          # A VM boot imports every image, as the first boot of an installed system does
-          zstdImages = true;
         };
         # The volumes of PostgreSQL, Alloy and Loki, directories on the node
         local-path.enable = true;
