@@ -115,10 +115,12 @@ in
               allowEgress = [ "apiserver" ];
               ports = {
                 metrics = 8080;
-                telemetry = 8081;
+                # Only answers the readiness probe
+                telemetry = {
+                  containerPort = 8081;
+                  from = [ ];
+                };
               };
-              # Alloy scrapes the metrics; the telemetry port only answers the readiness probe
-              policyPorts = [ "metrics" ];
               container = {
                 image = "${image.buildArgs.name}:${image.imageTag}";
                 imagePullPolicy = "Never";

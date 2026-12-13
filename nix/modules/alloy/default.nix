@@ -312,14 +312,19 @@ in
               alloy = {
                 submodule = "daemonset";
                 args = {
-                  allowIngress = [ "gateway" ];
                   # kubelet: its node's kubelet, port 10250, scraped in alloy-config.alloy
                   allowEgress = [
                     "apiserver"
                     "kubelet"
                   ]
                   ++ cfg.allowEgress;
-                  ports.web = 3000;
+                  ports.web = {
+                    containerPort = 3000;
+                    from = [
+                      "pods"
+                      "gateway"
+                    ];
+                  };
                   container = {
                     image = images."docker.io/grafana/alloy".ref;
                     imagePullPolicy = "Never";

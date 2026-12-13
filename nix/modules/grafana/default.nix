@@ -161,8 +161,10 @@ in
         ++ lib.optional config.homelab.loki.enable "loki";
         dataPath = "/var/lib/grafana";
         ingressPort = 3000;
-        ports.web = 3000;
-        apiServerPorts = lib.optional cfg.apiServerAccess "web";
+        ports.web = {
+          containerPort = 3000;
+          from = [ "pods" ] ++ lib.optional cfg.apiServerAccess "apiserver";
+        };
         container = {
           image = images."grafana/grafana".ref;
           imagePullPolicy = "Never";
