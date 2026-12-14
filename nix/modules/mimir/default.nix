@@ -44,6 +44,9 @@ in
           image = images."grafana/mimir".ref;
           imagePullPolicy = "Never";
           args = [ "-config.file=/etc/mimir/mimir.yaml" ];
+          # With no series limit, memory is what bounds a runaway label: Mimir is killed and restarted, in place of
+          # whatever the kernel would pick on a node out of memory
+          resources.limits.memory = lib.mkDefault "4G";
           volumeMounts."/etc/mimir" = {
             name = "config";
             readOnly = true;
