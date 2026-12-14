@@ -32,7 +32,9 @@ in
   };
   config = lib.mkIf cfg.enable {
     homelab.cluster.images = builtins.attrValues images;
-    homelab.alloy.allowEgress = [ "loki" ];
+    homelab.kubernetes.submodules.instances.alloy-dynamic = lib.mkIf config.homelab.alloy.enable {
+      config.submodules.instances.alloy.args.allowEgress = [ "loki" ];
+    };
     homelab.alloy.logs.enable = lib.mkDefault true;
     homelab.loki.config = {
       auth_enabled = false;

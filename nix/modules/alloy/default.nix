@@ -101,12 +101,6 @@ let
           default = config.namespace;
           defaultText = lib.literalExpression "namespace";
         };
-        podSelector = lib.mkOption {
-          description = "Labels of the pods `podPort` is on, in `namespace`.";
-          type = lib.types.attrsOf lib.types.str;
-          default = config.selector;
-          defaultText = lib.literalExpression "selector";
-        };
         egress = lib.mkOption {
           description = "The policy name whose `cluster.local/<egress>-egress: allow` label lets Alloy reach the target, null for none.";
           type = lib.types.nullOr lib.types.str;
@@ -126,11 +120,6 @@ in
   imports = self.lib.importsApply [ ./logs.nix ];
   options.homelab.alloy = {
     enable = lib.mkEnableOption "alloy";
-    allowEgress = lib.mkOption {
-      description = "Which services alloy should be allowed access to";
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-    };
     metrics.enable = lib.mkOption {
       description = "Whether Alloy scrapes its own metrics.";
       type = lib.types.bool;
@@ -167,9 +156,6 @@ in
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       {
-        homelab.alloy.allowEgress = lib.attrNames cfg.nodeTargets ++ lib.filter (e: e != null) (
-          lib.mapAttrsToList (_: m: m.egress) cfg.monitors
-        );
         # Its own metrics on the web port. A pod reaching its own address never leaves its network namespace; the egress
         # label is for the Alloy pods of other nodes
         homelab.alloy.monitors.alloy = lib.mkIf cfg.metrics.enable { port = "web"; };
@@ -317,7 +303,8 @@ in
                     "apiserver"
                     "kubelet"
                   ]
-                  ++ cfg.allowEgress;
+                  ++ lib.attrNames cfg.nodeTargets
+                  ++ lib.filter (e: e != null) (lib.mapAttrsToList (_: m: m.egress) cfg.monitors);
                   ports.web = {
                     containerPort = 3000;
                     from = [
@@ -420,7 +407,7 @@ in
                 name = "${name}-metrics";
                 submodule = "pods";
                 args = {
-                  selector = m.podSelector;
+                  inherit (m) selector;
                   ports.metrics = m.podPort;
                 };
               };

@@ -26,7 +26,9 @@ in
   };
   config = lib.mkIf cfg.enable {
     homelab.cluster.images = builtins.attrValues images;
-    homelab.alloy.allowEgress = [ "mimir" ];
+    homelab.kubernetes.submodules.instances.alloy-dynamic = lib.mkIf config.homelab.alloy.enable {
+      config.submodules.instances.alloy.args.allowEgress = [ "mimir" ];
+    };
     homelab.kubernetes.submodules.instances.mimir = {
       submodule = "workload";
       args = {

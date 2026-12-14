@@ -25,11 +25,6 @@ in
   key = "${toString __curPos.file}#modules.nixos.grafana";
   options.homelab.grafana = {
     enable = lib.mkEnableOption "grafana";
-    apiServerAccess = lib.mkEnableOption ''
-      the API server's service proxy reaching Grafana's web port. Grafana trusts the login headers of whatever
-      reaches it, and the proxy forwards a client's headers, so whoever may `get` `services/proxy` on grafana can
-      read Grafana as any user. Meant for short-lived checks
-    '';
     dashboards = lib.mkOption {
       description = ''
         Dashboards Grafana provisions, read-only in its UI. A module adds its own in a `grafana.nix` next to it; the
@@ -163,7 +158,7 @@ in
         ingressPort = 3000;
         ports.web = {
           containerPort = 3000;
-          from = [ "pods" ] ++ lib.optional cfg.apiServerAccess "apiserver";
+          from = [ "pods" ];
         };
         container = {
           image = images."grafana/grafana".ref;

@@ -20,8 +20,8 @@ in
     self.nixosModules.homepage
   ];
   config = lib.mkIf cfg.enable {
+    homelab.kubernetes.submodules.instances.homepage.args.allowEgress = [ "grafana" ];
     homelab.homepage = {
-      allowEgress = [ "grafana" ];
       sections.Monitoring.enable = lib.mkDefault true;
       services.Monitoring.Grafana = {
         enable = lib.mkDefault true;
