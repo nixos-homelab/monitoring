@@ -79,6 +79,9 @@ in
           activity_tracker.filepath = "/data/metrics-activity.log";
           limits = {
             compactor_blocks_retention_period = cfg.retention;
+            # The limit shields tenants from each other, and there is one. With the default of 150000, the second
+            # generation of pod series a rollout puts in memory gets every new series rejected for hours
+            max_global_series_per_user = 0;
             # Sharding splits each query 16 ways for queriers to share; on one node it only multiplies the requests,
             # and a dashboard's 40-odd queries at once ran into the scheduler's queue below
             query_sharding_total_shards = 0;
