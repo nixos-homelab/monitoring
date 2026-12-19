@@ -72,18 +72,7 @@
       };
     in
     {
-      options.homelab.zfs-exporter.grafana.enable = lib.mkOption {
-        description = "Whether the NAS health dashboard has the ZFS exporter's panels.";
-        type = lib.types.bool;
-        default =
-          config.homelab.zfs-exporter.enable
-          && config.homelab.alloy.present
-          && config.homelab.grafana.present;
-        defaultText = lib.literalExpression ''
-          config.homelab.zfs-exporter.enable && config.homelab.alloy.present && config.homelab.grafana.present
-        '';
-      };
-      config = lib.mkIf config.homelab.zfs-exporter.grafana.enable {
+      config = lib.mkIf (config.homelab.zfs-exporter.enable && config.homelab.alloy.present) {
         homelab.grafana.home.health.pools = {
           title = "Pools";
           description = "ONLINE pools (DEGRADED is a disk missing, still serving)";

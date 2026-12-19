@@ -76,18 +76,7 @@
       };
     in
     {
-      options.homelab.node-exporter.grafana.enable = lib.mkOption {
-        description = "Whether the NAS health dashboard has the node exporter's panels.";
-        type = lib.types.bool;
-        default =
-          config.homelab.node-exporter.enable
-          && config.homelab.alloy.present
-          && config.homelab.grafana.present;
-        defaultText = lib.literalExpression ''
-          config.homelab.node-exporter.enable && config.homelab.alloy.present && config.homelab.grafana.present
-        '';
-      };
-      config = lib.mkIf config.homelab.node-exporter.grafana.enable {
+      config = lib.mkIf (config.homelab.node-exporter.enable && config.homelab.alloy.present) {
         homelab.grafana.home.annotations.reboots = g.annotation {
           name = "Reboots";
           expr = "changes(node_boot_time_seconds[2m]) > 0";

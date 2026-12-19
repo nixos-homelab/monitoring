@@ -25,18 +25,7 @@
       };
     in
     {
-      options.homelab.systemd-exporter.grafana.enable = lib.mkOption {
-        description = "Whether the NAS health dashboard has the systemd exporter's panels.";
-        type = lib.types.bool;
-        default =
-          config.homelab.systemd-exporter.enable
-          && config.homelab.alloy.present
-          && config.homelab.grafana.present;
-        defaultText = lib.literalExpression ''
-          config.homelab.systemd-exporter.enable && config.homelab.alloy.present && config.homelab.grafana.present
-        '';
-      };
-      config = lib.mkIf config.homelab.systemd-exporter.grafana.enable {
+      config = lib.mkIf (config.homelab.systemd-exporter.enable && config.homelab.alloy.present) {
         homelab.grafana.home.health.units = {
           title = "Units";
           description = "systemd units not failed";

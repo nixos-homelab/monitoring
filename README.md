@@ -190,8 +190,8 @@ not on panels.
 }
 ```
 
-This flake's modules bring their own, each behind `homelab.<module>.alerts.enable` (on with the module and
-alerting):
+This flake's modules bring their own, each a group named after the module, on with the module where Alloy runs;
+`homelab.grafana.alerting.groups.<group>.enable = false` turns one off:
 
 | Module | Critical | Warning |
 | --- | --- | --- |

@@ -30,18 +30,7 @@
         );
     in
     {
-      options.homelab.zfs-exporter.alerts.enable = lib.mkOption {
-        description = "Whether Grafana alerts on the ZFS pools, and on ZED's zevents while Loki runs.";
-        type = lib.types.bool;
-        default =
-          config.homelab.zfs-exporter.enable
-          && config.homelab.alloy.present
-          && config.homelab.grafana.alerting.enable;
-        defaultText = lib.literalExpression ''
-          config.homelab.zfs-exporter.enable && config.homelab.alloy.present && config.homelab.grafana.alerting.enable
-        '';
-      };
-      config = lib.mkIf cfg.alerts.enable {
+      config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
         homelab.grafana.alerting.groups.zfs.rules = {
           # zfs_pool_health: 0 ONLINE, 1 DEGRADED, 2 and up FAULTED, OFFLINE, UNAVAIL, REMOVED, SUSPENDED
           pool-unhealthy = g.alert {

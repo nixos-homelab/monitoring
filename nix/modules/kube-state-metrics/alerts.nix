@@ -17,18 +17,7 @@
         "max by (namespace, ${kind}) (${desired} - ${available}) > 0";
     in
     {
-      options.homelab.kube-state-metrics.alerts.enable = lib.mkOption {
-        description = "Whether Grafana alerts on the cluster's pods, workloads, Jobs and nodes.";
-        type = lib.types.bool;
-        default =
-          config.homelab.kube-state-metrics.enable
-          && config.homelab.alloy.present
-          && config.homelab.grafana.alerting.enable;
-        defaultText = lib.literalExpression ''
-          config.homelab.kube-state-metrics.enable && config.homelab.alloy.present && config.homelab.grafana.alerting.enable
-        '';
-      };
-      config = lib.mkIf cfg.alerts.enable {
+      config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
         homelab.grafana.alerting.groups.kube.rules = {
           container-waiting = g.alert {
             title = "Container stuck waiting";

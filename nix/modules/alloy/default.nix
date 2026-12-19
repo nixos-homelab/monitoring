@@ -1,6 +1,6 @@
 { config, inputs, self, ... }:
 let
-  inherit (config.homelab.features) alloy-contract loki-contract mimir-contract;
+  inherit (config.homelab.features) alloy-contract grafana-contract loki-contract mimir-contract;
 in
 {
   homelab.features.alloy =
@@ -60,6 +60,7 @@ in
     {
       imports = [
         alloy-contract
+        grafana-contract
         loki-contract
         mimir-contract
       ];

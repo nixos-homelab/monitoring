@@ -2,7 +2,7 @@
 # and OOM kills
 { self, ... }:
 {
-  homelab.features.grafana =
+  homelab.features.alloy =
     {
       lib,
       config,
@@ -14,13 +14,7 @@
       kernel = ''{source="journal", program="kernel"}'';
     in
     {
-      options.homelab.alloy.alerts.enable = lib.mkOption {
-        description = "Whether Grafana alerts on Alloy's scrape targets, and on kernel errors in the journal while Alloy ships it.";
-        type = lib.types.bool;
-        default = config.homelab.alloy.present && config.homelab.grafana.alerting.enable;
-        defaultText = lib.literalExpression "config.homelab.alloy.present && config.homelab.grafana.alerting.enable";
-      };
-      config = lib.mkIf cfg.alerts.enable {
+      config = lib.mkIf cfg.enable {
         homelab.grafana.alerting.groups.alloy.rules = {
           target-down = g.alert {
             title = "Scrape target down";
