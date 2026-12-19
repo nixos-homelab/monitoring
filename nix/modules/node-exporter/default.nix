@@ -19,7 +19,7 @@ in
   options.homelab.node-exporter = {
     enable = lib.mkEnableOption "node-exporter";
   };
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
     homelab.cluster.imageLocks.${toString ./images.lock} = manifest.refs;
     networking.firewall.allowedTCPPorts = lib.optional config.networking.firewall.enable 9100;
     homelab.alloy.monitors.node-exporter.perNode = true;

@@ -65,8 +65,7 @@ For the full list of module options, see [the documentation](https://nixos-homel
 - **systemd-exporter**: the state of each host's systemd units, failed ones included, from a NixOS service on each host.
 - **zfs-exporter**: ZFS pool and dataset metrics, from a NixOS service on each host.
 
-The exporters import the contracts of Alloy and Grafana only, and the smartctl, systemd and ZFS exporters run where
-Alloy is present: a host imports the modules of the providers it runs.
+The exporters import the contracts of Alloy and Grafana only, and all five run where Alloy is present: a host imports the modules of the providers it runs.
 
 ## Logs
 

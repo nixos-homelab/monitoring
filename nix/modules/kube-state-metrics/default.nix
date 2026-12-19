@@ -64,7 +64,7 @@ in
   options.homelab.kube-state-metrics = {
     enable = lib.mkEnableOption "kube-state-metrics";
   };
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
     homelab.cluster.images = [ image ];
     # Its metrics carry the namespace, pod and container they are about: those win over the target's
     homelab.alloy.monitors.kube-state-metrics.endpoint.honorLabels = true;
