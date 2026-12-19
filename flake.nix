@@ -4,6 +4,7 @@
     systems.url = "github:nix-systems/default-linux";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     flake-parts.url = "github:hercules-ci/flake-parts";
+    import-tree.url = "github:denful/import-tree";
     kube-generators.url = "github:farcaller/nix-kube-generators";
     setup-secrets = {
       url = "github:andsens/nixos-setup-secrets";
@@ -30,6 +31,7 @@
       inputs.homelab-shared.follows = "homelab-shared";
       inputs.homelab-monitoring.follows = "";
       inputs.docs.follows = "docs";
+      inputs.import-tree.follows = "import-tree";
     };
     # The option the MCP server of Grafana goes into
     homelab-development = {
@@ -60,20 +62,23 @@
     }@inputs:
     flake-parts.lib.mkFlake { inherit inputs; } (
       {
-        flake-parts-lib,
+        config,
         self,
         inputs,
         lib,
         ...
       }:
       let
-        inherit (flake-parts-lib) importApply;
+        features = lib.attrValues config.homelab.features;
       in
       {
+        imports = [
+          ./nix/features.nix
+          (inputs.import-tree ./nix/modules)
+        ];
         systems = import systems;
         flake = {
           lib = {
-            importsApply = map (path: importApply path { inherit self inputs; });
             # The `enable` of the contracts' entries, and the entries switched on
             entries = import ./nix/lib/entries.nix { inherit lib; };
             # The log pipeline of a configuration on its examples
@@ -84,22 +89,6 @@
             alerts = import ./nix/lib/alerts.nix { inherit self lib; };
             # Screenshots of dashboards on generated samples, for working on their layout
             screenshots = import ./nix/lib/screenshots { inherit self inputs lib; };
-          };
-          nixosModules = {
-            alloy = importApply ./nix/modules/alloy { inherit self inputs; };
-            alloy-contract = importApply ./nix/modules/alloy/contract.nix { inherit self inputs; };
-            grafana = importApply ./nix/modules/grafana { inherit self inputs; };
-            grafana-contract = importApply ./nix/modules/grafana/contract.nix { inherit self inputs; };
-            homepage = importApply ./nix/modules/homepage { inherit self inputs; };
-            kube-state-metrics = importApply ./nix/modules/kube-state-metrics { inherit self inputs; };
-            node-exporter = importApply ./nix/modules/node-exporter { inherit self inputs; };
-            loki = importApply ./nix/modules/loki { inherit self inputs; };
-            loki-contract = importApply ./nix/modules/loki/contract.nix { inherit self inputs; };
-            mimir = importApply ./nix/modules/mimir { inherit self inputs; };
-            mimir-contract = importApply ./nix/modules/mimir/contract.nix { inherit self inputs; };
-            smartctl-exporter = importApply ./nix/modules/smartctl-exporter { inherit self inputs; };
-            systemd-exporter = importApply ./nix/modules/systemd-exporter { inherit self inputs; };
-            zfs-exporter = importApply ./nix/modules/zfs-exporter { inherit self inputs; };
           };
         };
         perSystem =
@@ -137,13 +126,13 @@
             };
             manifests = inputs.homelab-shared.lib.checks.manifests {
               inherit pkgs;
-              modules = lib.attrValues self.nixosModules ++ [ everything ];
+              modules = features ++ [ everything ];
             };
             # The same machine, for its dashboards
             machine = inputs.nixpkgs.lib.nixosSystem {
               modules =
                 lib.attrValues inputs.homelab-shared.nixosModules
-                ++ lib.attrValues self.nixosModules
+                ++ features
                 ++ [
                   inputs.homelab-shared.lib.checks.fixture
                   { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
@@ -176,7 +165,7 @@
                   (inputs.nixpkgs.lib.nixosSystem {
                     modules =
                       lib.attrValues (lib.removeAttrs inputs.homelab-shared.nixosModules [ "homepage" ])
-                      ++ lib.attrValues self.nixosModules
+                      ++ features
                       ++ [ inputs.homelab-storage.nixosModules.postgresql ]
                       ++ [
                         inputs.homelab-shared.nixosModules.homepage-contract
@@ -272,7 +261,7 @@
             legacyPackages.nixosTests = {
               # Grafana with storage's PostgreSQL, and Alloy shipping the pods' and the journal's logs to Loki, on one node
               # on k3s' bundled network
-              monitoring = import ./nix/tests/monitoring.nix { inherit self inputs pkgs; };
+              monitoring = import ./nix/tests/monitoring.nix { inherit features self inputs pkgs; };
             };
             # That the VM tests evaluate, without building or running them
             checks.nixos-tests = pkgs.writeText "nixos-tests" (
@@ -283,7 +272,7 @@
             packages = {
               options-docs = inputs.docs.lib.docs.options {
                 inherit pkgs;
-                modules = lib.attrValues self.nixosModules;
+                modules = features;
                 repoPath = toString self;
                 repoLinkPrefix = "https://github.com/nixos-homelab/monitoring/blob/main";
                 prefixGroups = {

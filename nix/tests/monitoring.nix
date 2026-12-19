@@ -4,6 +4,7 @@
 # (its RBAC, the node filter), reading the node's journal through the hostPath (the gid, the machine id), and reaching
 # Loki past the policies. Mimir and the exporters stay off; Grafana doesn't need them to start
 {
+  features,
   self,
   inputs,
   pkgs,
@@ -16,7 +17,7 @@ pkgs.testers.runNixOSTest {
       imports =
         lib.attrValues inputs.homelab-shared.nixosModules
         ++ lib.attrValues inputs.homelab-storage.nixosModules
-        ++ lib.attrValues self.nixosModules
+        ++ features
         ++ [ inputs.homelab-shared.lib.checks.fixture ];
       networking.hostName = lib.mkForce "node";
       homelab = {

@@ -1,19 +1,20 @@
 { inputs, ... }:
 {
-  lib,
-  pkgs,
-  config,
-  ...
-}:
-let
-  hllib = inputs.homelab-shared.lib;
-in
-{
-  # https://github.com/hercules-ci/flake-parts/pull/251
-  key = "${toString __curPos.file}#modules.nixos.homepage";
-  options.homelab.homepage.sections.Monitoring = lib.mkOption {
-    description = "Layout of the monitoring section";
-    type = hllib.homepage.sectionOption;
-  };
-  imports = [ inputs.homelab-shared.nixosModules.homepage-contract ];
+  homelab.features.homepage =
+    {
+      lib,
+      pkgs,
+      config,
+      ...
+    }:
+    let
+      hllib = inputs.homelab-shared.lib;
+    in
+    {
+      imports = [ inputs.homelab-shared.nixosModules.homepage-contract ];
+      options.homelab.homepage.sections.Monitoring = lib.mkOption {
+        description = "Layout of the monitoring section";
+        type = hllib.homepage.sectionOption;
+      };
+    };
 }
