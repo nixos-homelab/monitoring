@@ -20,6 +20,7 @@
       inputs.setup-secrets.follows = "setup-secrets";
       inputs.kube-generators.follows = "kube-generators";
       inputs.homelab-monitoring.follows = "";
+      inputs.import-tree.follows = "import-tree";
     };
     homelab-storage = {
       url = "github:nixos-homelab/storage";
@@ -45,6 +46,7 @@
       inputs.homelab-storage.follows = "homelab-storage";
       inputs.homelab-monitoring.follows = "";
       inputs.docs.follows = "docs";
+      inputs.import-tree.follows = "import-tree";
     };
     docs = {
       url = "github:andsens/nix-docs";
@@ -99,9 +101,19 @@
             ...
           }:
           let
+            # k3s for the fixture, and cert-manager for the issuers it sets up, which no workload of this flake uses
+            # Dead once the fixture of shared no longer sets the issuers of cert-manager
+            shared = [
+              inputs.homelab-shared.nixosModules.k3s
+              inputs.homelab-shared.nixosModules.cert-manager
+              { homelab.cert-manager.enable = false; }
+            ];
             # Every module of this flake on, with the check dashboard as the home dashboard
             everything = {
-              imports = [ inputs.homelab-storage.nixosModules.postgresql ];
+              imports = [
+                inputs.homelab-storage.nixosModules.postgresql
+                inputs.homelab-shared.nixosModules.homepage
+              ];
               homelab = {
                 postgresql.enable = true;
                 alloy.enable = true;
@@ -131,7 +143,7 @@
             # The same machine, for its dashboards
             machine = inputs.nixpkgs.lib.nixosSystem {
               modules =
-                lib.attrValues inputs.homelab-shared.nixosModules
+                shared
                 ++ features
                 ++ [
                   inputs.homelab-shared.lib.checks.fixture
@@ -164,7 +176,7 @@
                 inherit
                   (inputs.nixpkgs.lib.nixosSystem {
                     modules =
-                      lib.attrValues (lib.removeAttrs inputs.homelab-shared.nixosModules [ "homepage" ])
+                      shared
                       ++ features
                       ++ [ inputs.homelab-storage.nixosModules.postgresql ]
                       ++ [
@@ -261,7 +273,15 @@
             legacyPackages.nixosTests = {
               # Grafana with storage's PostgreSQL, and Alloy shipping the pods' and the journal's logs to Loki, on one node
               # on k3s' bundled network
-              monitoring = import ./nix/tests/monitoring.nix { inherit features self inputs pkgs; };
+              monitoring = import ./nix/tests/monitoring.nix {
+                inherit
+                  features
+                  shared
+                  self
+                  inputs
+                  pkgs
+                  ;
+              };
             };
             # That the VM tests evaluate, without building or running them
             checks.nixos-tests = pkgs.writeText "nixos-tests" (

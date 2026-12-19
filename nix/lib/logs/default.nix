@@ -7,7 +7,7 @@
 }:
 {
   # In another homelab repo: `check { inherit pkgs; modules = lib.attrValues self.nixosModules ++ [ { homelab.<it>.enable
-  # = true; } ]; }`. The machine has shared's fixture, shared's and this flake's modules, Alloy and Loki on
+  # = true; } ]; }`. The machine has shared's fixture and k3s, this flake's modules, Alloy and Loki on
   check =
     {
       pkgs,
@@ -15,18 +15,23 @@
       # A whole machine's NixOS configuration in place of the modules
       config ?
         (inputs.nixpkgs.lib.nixosSystem {
-          modules =
-            lib.attrValues inputs.homelab-shared.nixosModules
-            ++ lib.attrValues self.nixosModules
-            ++ [
-              inputs.homelab-shared.lib.checks.fixture
-              { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
-              {
-                homelab.alloy.enable = true;
-                homelab.loki.enable = true;
-              }
-            ]
-            ++ modules;
+          modules = [
+            inputs.homelab-shared.nixosModules.k3s
+          ]
+          # For the issuers the fixture of shared sets up. Dead once it no longer sets them
+          ++ lib.optional (
+            inputs.homelab-shared.lib.checks.fixture.homelab ? cert-manager
+          ) inputs.homelab-shared.nixosModules.cert-manager
+          ++ lib.attrValues self.nixosModules
+          ++ [
+            inputs.homelab-shared.lib.checks.fixture
+            { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
+            {
+              homelab.alloy.enable = true;
+              homelab.loki.enable = true;
+            }
+          ]
+          ++ modules;
         }).config,
       name ? "logs",
     }:

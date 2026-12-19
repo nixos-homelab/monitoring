@@ -5,6 +5,7 @@
 # Loki past the policies. Mimir and the exporters stay off; Grafana doesn't need them to start
 {
   features,
+  shared,
   self,
   inputs,
   pkgs,
@@ -15,7 +16,7 @@ pkgs.testers.runNixOSTest {
     { lib, pkgs, ... }:
     {
       imports =
-        lib.attrValues inputs.homelab-shared.nixosModules
+        shared
         ++ lib.attrValues inputs.homelab-storage.nixosModules
         ++ features
         ++ [ inputs.homelab-shared.lib.checks.fixture ];
