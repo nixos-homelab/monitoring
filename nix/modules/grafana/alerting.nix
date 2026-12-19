@@ -226,39 +226,10 @@ let
 in
 {
   options.homelab.grafana.alerting = {
-    enable = lib.mkEnableOption "Grafana alerting provisioned from Nix" // {
-      default = gcfg.enable;
-      defaultText = lib.literalExpression "config.homelab.grafana.enable";
-    };
     folder = lib.mkOption {
       description = "The Grafana folder the rules are in.";
       type = lib.types.str;
       default = "Homelab";
-    };
-    groups = lib.mkOption {
-      description = ''
-        Alert rules by group, evaluated together every `interval`. A module adds its own in an `alerts.nix` next to
-        it, one group named after the module; `lib.grafana.alert` builds a rule. A rule's uid is
-        `hl-<group>-<name>`, at most 40 characters. A rule that drops out of here is deleted from Grafana at its next
-        start; rules made in Grafana's UI stay.
-      '';
-      type = lib.types.attrsOf (
-        lib.types.submodule {
-          options = {
-            interval = lib.mkOption {
-              description = "How often the group's rules are evaluated.";
-              type = lib.types.str;
-              default = "1m";
-            };
-            rules = lib.mkOption {
-              description = "The group's rules, as `lib.grafana.alert` builds them (Grafana's provisioning format).";
-              type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
-              default = { };
-            };
-          };
-        }
-      );
-      default = { };
     };
     contactPoints = lib.mkOption {
       description = ''

@@ -87,6 +87,7 @@
             alloy = importApply ./nix/modules/alloy { inherit self inputs; };
             alloy-contract = importApply ./nix/modules/alloy/contract.nix { inherit self inputs; };
             grafana = importApply ./nix/modules/grafana { inherit self inputs; };
+            grafana-contract = importApply ./nix/modules/grafana/contract.nix { inherit self inputs; };
             homepage = importApply ./nix/modules/homepage { inherit self inputs; };
             kube-state-metrics = importApply ./nix/modules/kube-state-metrics { inherit self inputs; };
             node-exporter = importApply ./nix/modules/node-exporter { inherit self inputs; };

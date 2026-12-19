@@ -39,12 +39,16 @@ For the full list of module options, see [the documentation](https://nixos-homel
 
 - **grafana**: dashboards, provisioned with datasources for Mimir and Loki.
   `homelab.grafana.dashboards.<name>` provisions a dashboard (read-only in
-  the UI), and `homelab.grafana.homeDashboard` makes one Grafana's home. The modules' tiles
-  (`homelab.grafana.home.tiles`) make a Home dashboard, which is the home by default.
+  the UI), and `homelab.grafana.homeDashboard` makes one Grafana's home. The health rows and graphs of the modules
+  (`homelab.grafana.home`) make a Home dashboard, which is the home by default.
   `homelab.grafana.alerting` provisions alert rules and where they notify (see Alerting below).
   The agents of the configuration get [mcp-grafana](https://github.com/grafana/mcp-grafana) as the MCP server
   `grafana` (`homelab.mcp.servers` of `homelab-development`), with the read tools only, signed in as a Viewer
   through the login headers Grafana trusts.
+- **grafana-contract**: the options of Grafana that other modules read and write, without the module that runs it:
+  the Home dashboard (`homelab.grafana.home`), `overviews`, the rows and variables of the Workload dashboard
+  (`drilldown`), `signals`, the alert groups and `homelab.grafana.alerting.enable`. `homelab.grafana.present` is
+  read-only, true where Grafana is on.
 - **mimir**: long-term Prometheus-compatible metrics storage.
 - **loki**: log storage, one binary on its volume, with `homelab.loki.retention` (30 days by default). On, it has
   Alloy ship the logs (see Logs below).

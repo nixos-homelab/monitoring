@@ -12,7 +12,7 @@
 }:
 let
   g = self.lib.grafana;
-  enabled = config.homelab.grafana.alerting.enable && config.homelab.mimir.enable;
+  enabled = config.homelab.grafana.alerting.enable && config.homelab.mimir.present;
   # Grafana's states: alerting and recovering are firing, error and nodata are a rule that can't tell
   firing = ''grafana_alertstate=~"alerting|recovering"'';
   broken = ''grafana_alertstate=~"error|nodata"'';

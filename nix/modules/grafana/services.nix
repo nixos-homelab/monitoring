@@ -17,7 +17,7 @@ let
   ];
 in
 {
-  config = lib.mkIf (config.homelab.grafana.enable && config.homelab.alloy.enable) {
+  config = lib.mkIf (config.homelab.grafana.enable && config.homelab.alloy.present) {
     homelab.grafana.home.health.endpoints = {
       title = "Endpoints";
       description = "metrics endpoints that answered Alloy's last scrape (up == 1)";

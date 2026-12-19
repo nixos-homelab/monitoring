@@ -50,48 +50,13 @@ let
       ];
 in
 {
-  options.homelab.grafana.drilldown.rows = lib.mkOption {
-    description = ''
-      The rows of the Workload dashboard, from the modules' grafana.nix. A row with a `workload` shows only while that
-      workload is picked; one without shows for every workload. Queries filter on `namespace="$workload"`.
-    '';
-    type = lib.types.attrsOf (
-      lib.types.submodule {
-        options = {
-          row = lib.mkOption {
-            description = "The row, from `lib.grafana.row`.";
-            type = lib.types.attrsOf lib.types.anything;
-          };
-          workload = lib.mkOption {
-            description = "The namespace of the workload the row is about, or null for a row every workload has.";
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-          };
-          order = lib.mkOption {
-            description = "Where the row goes: lower first, rows for every workload at 100 to 199 by convention.";
-            type = lib.types.int;
-            default = 500;
-          };
-        };
-      }
-    );
-    default = { };
-  };
-  options.homelab.grafana.drilldown.variables = lib.mkOption {
-    description = ''
-      Variables of the Workload dashboard besides `workload`, by name, which its rows filter on: from
-      `lib.grafana.levelVariable` and the like. Modules whose rows filter on the same variable define it alike.
-    '';
-    type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
-    default = { };
-  };
   # The condition on the rows sits on the definition: on the whole config it would need the rows to know whether
   # this module defines any
   config = lib.mkIf config.homelab.grafana.enable {
     # Its own rows, for every workload: what Alloy scrapes of every pod, the targets and the kubelet's cAdvisor. Here
     # rather than in Alloy's module, which this one imports already (metrics.nix): Alloy importing this one back
     # made the module system recurse while collecting the imports
-    homelab.grafana.drilldown.rows = lib.mkIf config.homelab.alloy.enable {
+    homelab.grafana.drilldown.rows = lib.mkIf config.homelab.alloy.present {
       targets = {
         order = 100;
         row = g.row { title = "Scrape targets"; } (

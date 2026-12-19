@@ -19,8 +19,8 @@ let
       url = "/d/cluster/cluster?\${__url_time_range}";
     }
   ];
-  # The monitoring stack's own namespaces, as far as it runs
-  monitoring = lib.filter (ns: config.homelab.${ns}.enable or false) [
+  # The monitoring stack's own namespaces, as far as it runs: `present` where the module has a contract
+  monitoring = lib.filter (ns: config.homelab.${ns}.present or config.homelab.${ns}.enable or false) [
     "alloy"
     "grafana"
     "homepage"
@@ -43,7 +43,7 @@ let
   };
 in
 {
-  config = lib.mkIf (config.homelab.grafana.enable && config.homelab.alloy.enable) {
+  config = lib.mkIf (config.homelab.grafana.enable && config.homelab.alloy.present) {
     homelab.grafana.home.areas.monitoring = {
       color = "#19b6c4";
       namespaces = monitoring;

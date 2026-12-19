@@ -66,39 +66,6 @@ in
         }
       '';
     };
-    signals = lib.mkOption {
-      description = ''
-        Metrics one module provides and other modules' panels use, by what they mean rather than where they come
-        from: a function from a PromQL label selector (`node="$node"`, or "") to the query, null while no module
-        provides it. A panel that combines with one checks it isn't null, so it doesn't need to know which module or
-        exporter is behind it.
-      '';
-      type = lib.types.submodule {
-        options = {
-          diskInfo = lib.mkOption {
-            description = "One series of value 1 per disk, with its `device` and `model_name` labels.";
-            type = lib.types.nullOr (lib.types.functionTo lib.types.str);
-            default = null;
-          };
-          allocatable = lib.mkOption {
-            description = "What the nodes can allocate to pods, of a resource (`cpu` in cores, `memory` in bytes), as one series; the selector is the resource.";
-            type = lib.types.nullOr (lib.types.functionTo lib.types.str);
-            default = null;
-          };
-          requests = lib.mkOption {
-            description = "What the containers matching the selector request of a resource together: `sel: resource: ...`.";
-            type = lib.types.nullOr (lib.types.functionTo (lib.types.functionTo lib.types.str));
-            default = null;
-          };
-          limits = lib.mkOption {
-            description = "The containers' limits of a resource together, as `requests`.";
-            type = lib.types.nullOr (lib.types.functionTo (lib.types.functionTo lib.types.str));
-            default = null;
-          };
-        };
-      };
-      default = { };
-    };
     homeDashboard = lib.mkOption {
       description = ''
         The dashboard of `homelab.grafana.dashboards` Grafana opens on, in place of its own home page.
@@ -108,8 +75,11 @@ in
     };
   };
   imports = [
+    self.nixosModules.grafana-contract
+    self.nixosModules.loki-contract
+    self.nixosModules.mimir-contract
     inputs.homelab-storage.nixosModules.postgresql
-    # Its datasource follows homelab.loki.enable
+    # Modules that import this one read homelab.loki.enable through it
     self.nixosModules.loki
   ]
   ++ self.lib.importsApply [
@@ -128,6 +98,7 @@ in
     ../alloy/alerts.nix
   ];
   config = lib.mkIf cfg.enable {
+    homelab.grafana.providedBy = [ "grafana" ];
     homelab.cluster.images = builtins.attrValues images;
     homelab.postgresql.databases.grafana.backup.enable = lib.mkDefault true;
     assertions = [
@@ -153,7 +124,7 @@ in
           "mimir"
           "postgresql"
         ]
-        ++ lib.optional config.homelab.loki.enable "loki";
+        ++ lib.optional config.homelab.loki.present "loki";
         dataPath = "/var/lib/grafana";
         ingressPort = 3000;
         ports.web = {
@@ -235,7 +206,7 @@ in
             "grafana.ini" = builtins.readFile ./grafana.ini;
             "datasources.yaml" = builtins.toJSON {
               apiVersion = 1;
-              datasources = lib.optional config.homelab.mimir.enable {
+              datasources = lib.optional config.homelab.mimir.present {
                 name = "Mimir";
                 uid = self.lib.grafana.mimirUid;
                 type = "prometheus";
@@ -251,7 +222,7 @@ in
                   timeInterval = "30s";
                 };
               }
-              ++ lib.optional config.homelab.loki.enable {
+              ++ lib.optional config.homelab.loki.present {
                 name = "Loki";
                 uid = self.lib.grafana.lokiUid;
                 type = "loki";
@@ -261,11 +232,11 @@ in
               };
               # By name and org, as Grafana takes them: a bare name stops its provisioning, and Grafana with it
               deleteDatasources =
-                lib.optional (!config.homelab.mimir.enable) {
+                lib.optional (!config.homelab.mimir.present) {
                   name = "Mimir";
                   orgId = 1;
                 }
-                ++ lib.optional (!config.homelab.loki.enable) {
+                ++ lib.optional (!config.homelab.loki.present) {
                   name = "Loki";
                   orgId = 1;
                 };
