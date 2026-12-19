@@ -78,7 +78,7 @@ in
     self.nixosModules.grafana-contract
     self.nixosModules.loki-contract
     self.nixosModules.mimir-contract
-    inputs.homelab-storage.nixosModules.postgresql
+    inputs.homelab-storage.nixosModules.postgresql-contract
   ]
   ++ self.lib.importsApply [
     ./cluster.nix
@@ -101,8 +101,8 @@ in
     homelab.postgresql.databases.grafana.backup.enable = lib.mkDefault true;
     assertions = [
       {
-        assertion = config.homelab.postgresql.enable;
-        message = "Grafana depends on the PostgreSQL service. Enable with `homelab.postgresql.enable=true`";
+        assertion = config.homelab.postgresql.present;
+        message = "Grafana depends on the PostgreSQL service. Import `homelab-storage.nixosModules.postgresql` and enable it with `homelab.postgresql.enable=true`";
       }
       {
         assertion = cfg.homeDashboard == null || cfg.dashboards ? ${cfg.homeDashboard};
@@ -120,7 +120,6 @@ in
         allowEgress = [
           "internet"
           "mimir"
-          "postgresql"
         ]
         ++ lib.optional config.homelab.loki.present "loki";
         dataPath = "/var/lib/grafana";

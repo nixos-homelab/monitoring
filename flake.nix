@@ -110,7 +110,9 @@
           let
             # Every module of this flake on, with the check dashboard as the home dashboard
             everything = {
+              imports = [ inputs.homelab-storage.nixosModules.postgresql ];
               homelab = {
+                postgresql.enable = true;
                 alloy.enable = true;
                 grafana.enable = true;
                 loki.enable = true;
