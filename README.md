@@ -64,6 +64,8 @@ For the full list of module options, see [the documentation](https://nixos-homel
 - **smartctl-exporter**: disk S.M.A.R.T. health metrics, from a NixOS service on each host.
 - **systemd-exporter**: the state of each host's systemd units, failed ones included, from a NixOS service on each host.
 - **zfs-exporter**: ZFS pool and dataset metrics, from a NixOS service on each host.
+- **homepage**: the layout of the Monitoring section of homepage (`homelab.homepage.sections.Monitoring`), against the
+  homepage contract of `homelab-shared`.
 
 The exporters import the contracts of Alloy and Grafana only, and all five run where Alloy is present: a host imports the modules of the providers it runs.
 
