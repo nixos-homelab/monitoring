@@ -65,7 +65,9 @@
           disk-max = {
             order = 200;
             color = "blue";
-            query = g.prom ''max(smartctl_device_temperature{temperature_type="current"})'' { legend = "disk max"; };
+            query = g.prom ''max(smartctl_device_temperature{temperature_type="current"})'' {
+              legend = "disk max";
+            };
             overrides = [
               {
                 matcher = {
@@ -88,7 +90,9 @@
           disk-min = {
             order = 201;
             color = "blue";
-            query = g.prom ''min(smartctl_device_temperature{temperature_type="current"})'' { legend = "disk min"; };
+            query = g.prom ''min(smartctl_device_temperature{temperature_type="current"})'' {
+              legend = "disk min";
+            };
             overrides = [
               {
                 matcher = {

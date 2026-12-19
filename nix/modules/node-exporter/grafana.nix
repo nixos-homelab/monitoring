@@ -90,13 +90,19 @@
           cpu.series.host = {
             order = 900;
             color = "text";
-            query = g.prom ''clamp_min(sum(rate(node_cpu_seconds_total{mode!="idle"}[$__rate_interval])) - sum(rate(container_cpu_usage_seconds_total{container!=""}[$__rate_interval])), 0) / scalar(count(node_cpu_seconds_total{mode="idle"}))'' { };
+            query =
+              g.prom
+                ''clamp_min(sum(rate(node_cpu_seconds_total{mode!="idle"}[$__rate_interval])) - sum(rate(container_cpu_usage_seconds_total{container!=""}[$__rate_interval])), 0) / scalar(count(node_cpu_seconds_total{mode="idle"}))''
+                { };
           };
           memory.series = {
             host = {
               order = 900;
               color = "text";
-              query = g.prom ''clamp_min(sum(node_memory_MemTotal_bytes) - sum(node_memory_MemAvailable_bytes) - (sum(node_zfs_arc_size) or vector(0)) - sum(container_memory_working_set_bytes{container!=""}), 0)'' { };
+              query =
+                g.prom
+                  ''clamp_min(sum(node_memory_MemTotal_bytes) - sum(node_memory_MemAvailable_bytes) - (sum(node_zfs_arc_size) or vector(0)) - sum(container_memory_working_set_bytes{container!=""}), 0)''
+                  { };
             };
             ARC = {
               order = 910;

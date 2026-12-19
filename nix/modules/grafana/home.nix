@@ -60,24 +60,21 @@
       };
 
       # Every row green at 100 %, orange below it, red below its `crit`, as overrides of its series by title
-      healthOverrides = map (
-        h:
-        {
-          matcher = {
-            id = "byName";
-            options = h.title;
-          };
-          properties = [
-            {
-              id = "thresholds";
-              value = {
-                mode = "absolute";
-                steps = healthSteps h;
-              };
-            }
-          ];
-        }
-      ) health;
+      healthOverrides = map (h: {
+        matcher = {
+          id = "byName";
+          options = h.title;
+        };
+        properties = [
+          {
+            id = "thresholds";
+            value = {
+              mode = "absolute";
+              steps = healthSteps h;
+            };
+          }
+        ];
+      }) health;
       healthSteps = h: [
         {
           value = null;

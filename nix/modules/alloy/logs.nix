@@ -243,7 +243,7 @@
               '') fieldMarks}
               stage.template {
                 source   = "level"
-                template = ${str ''{{ if and${marked} }}${d.level}{{ else }}{{ .Value }}{{ end }}''}
+                template = ${str "{{ if and${marked} }}${d.level}{{ else }}{{ .Value }}{{ end }}"}
               }
             }
           ''

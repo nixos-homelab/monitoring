@@ -136,15 +136,17 @@
             series = {
               rx = {
                 order = 1;
-                query = g.prom "8 * ${
-                  g.byArea areas ''rate(container_network_receive_bytes_total{namespace!=""}[$__rate_interval])''
-                }" { legend = "{{area}}"; };
+                query =
+                  g.prom
+                    "8 * ${g.byArea areas ''rate(container_network_receive_bytes_total{namespace!=""}[$__rate_interval])''}"
+                    { legend = "{{area}}"; };
               };
               tx = {
                 order = 2;
-                query = g.prom "8 * ${
-                  g.byArea areas ''rate(container_network_transmit_bytes_total{namespace!=""}[$__rate_interval])''
-                }" { legend = "{{area}} tx"; };
+                query =
+                  g.prom
+                    "8 * ${g.byArea areas ''rate(container_network_transmit_bytes_total{namespace!=""}[$__rate_interval])''}"
+                    { legend = "{{area}} tx"; };
               };
             };
           };

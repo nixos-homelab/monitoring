@@ -23,7 +23,7 @@
     };
     disk-free = grafana.alert {
       title = "Disk free";
-      query = ''min(node_filesystem_avail_bytes / node_filesystem_size_bytes)'';
+      query = "min(node_filesystem_avail_bytes / node_filesystem_size_bytes)";
       below = 0.1;
       severity = "info";
       summary = "A filesystem has under 10 % free";

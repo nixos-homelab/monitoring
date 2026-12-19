@@ -372,13 +372,18 @@
               && builtins.stringLength (integrationUid name (lib.length list - 1)) <= 40;
             message = "homelab.grafana.alerting.contactPoints.${name}: a contact point's name is lowercase words joined by dashes, not ${muted} (the module's own), its integrations' uids (${integrationUid name 0}) at most 40 characters";
           }) cfg.contactPoints
-          ++ map (severity: {
-            assertion = cfg.notify.${severity} == null || cfg.contactPoints ? ${cfg.notify.${severity}};
-            message = "homelab.grafana.alerting.notify.${severity} names ${toString cfg.notify.${severity}}, which homelab.grafana.alerting.contactPoints doesn't have";
-          }) [
-            "critical"
-            "warning"
-          ]
+          ++
+            map
+              (severity: {
+                assertion = cfg.notify.${severity} == null || cfg.contactPoints ? ${cfg.notify.${severity}};
+                message = "homelab.grafana.alerting.notify.${severity} names ${
+                  toString cfg.notify.${severity}
+                }, which homelab.grafana.alerting.contactPoints doesn't have";
+              })
+              [
+                "critical"
+                "warning"
+              ]
           ++ [
             {
               # A ConfigMap holds at most 1 MiB, its keys and metadata included

@@ -1,6 +1,17 @@
-{ config, inputs, self, ... }:
+{
+  config,
+  inputs,
+  self,
+  ...
+}:
 let
-  inherit (config.homelab.features) alloy-contract grafana-contract homepage loki-contract mimir-contract;
+  inherit (config.homelab.features)
+    alloy-contract
+    grafana-contract
+    homepage
+    loki-contract
+    mimir-contract
+    ;
 in
 {
   homelab.features.grafana =
@@ -197,30 +208,31 @@ in
                 "grafana.ini" = builtins.readFile ./grafana.ini;
                 "datasources.yaml" = builtins.toJSON {
                   apiVersion = 1;
-                  datasources = lib.optional config.homelab.mimir.present {
-                    name = "Mimir";
-                    uid = self.lib.grafana.mimirUid;
-                    type = "prometheus";
-                    isDefault = false;
-                    access = "proxy";
-                    typeLogoUrl = "/public/app/plugins/datasource/prometheus/img/mimir_logo.svg";
-                    url = "http://mimir.mimir:8080/prometheus";
-                    jsonData = {
-                      httpMethod = "POST";
-                      prometheusType = "Mimir";
-                      prometheusVersion = "2.16.0";
-                      queryTimeout = "120s";
-                      timeInterval = "30s";
+                  datasources =
+                    lib.optional config.homelab.mimir.present {
+                      name = "Mimir";
+                      uid = self.lib.grafana.mimirUid;
+                      type = "prometheus";
+                      isDefault = false;
+                      access = "proxy";
+                      typeLogoUrl = "/public/app/plugins/datasource/prometheus/img/mimir_logo.svg";
+                      url = "http://mimir.mimir:8080/prometheus";
+                      jsonData = {
+                        httpMethod = "POST";
+                        prometheusType = "Mimir";
+                        prometheusVersion = "2.16.0";
+                        queryTimeout = "120s";
+                        timeInterval = "30s";
+                      };
+                    }
+                    ++ lib.optional config.homelab.loki.present {
+                      name = "Loki";
+                      uid = self.lib.grafana.lokiUid;
+                      type = "loki";
+                      isDefault = false;
+                      access = "proxy";
+                      url = "http://loki.loki:3100";
                     };
-                  }
-                  ++ lib.optional config.homelab.loki.present {
-                    name = "Loki";
-                    uid = self.lib.grafana.lokiUid;
-                    type = "loki";
-                    isDefault = false;
-                    access = "proxy";
-                    url = "http://loki.loki:3100";
-                  };
                   # By name and org, as Grafana takes them: a bare name stops its provisioning, and Grafana with it
                   deleteDatasources =
                     lib.optional (!config.homelab.mimir.present) {

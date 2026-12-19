@@ -269,9 +269,11 @@
             w = 11;
             h = 9;
             links = toCluster;
-            series.lines.query = g.loki ''sum by (level) (count_over_time({source=~".+", ${g.hideDebug}} [$__auto]))'' {
-              legend = "{{level}}";
-            };
+            series.lines.query =
+              g.loki ''sum by (level) (count_over_time({source=~".+", ${g.hideDebug}} [$__auto]))''
+                {
+                  legend = "{{level}}";
+                };
           };
           complaints = {
             title = "Errors and warnings by source";
@@ -288,15 +290,21 @@
             series = {
               pods = {
                 order = 1;
-                query = g.loki ''topk(7, sum by (namespace) (count_over_time({source="pod", level=~"error|warning"} [$__range])))'' {
-                  legend = "{{namespace}}";
-                };
+                query =
+                  g.loki
+                    ''topk(7, sum by (namespace) (count_over_time({source="pod", level=~"error|warning"} [$__range])))''
+                    {
+                      legend = "{{namespace}}";
+                    };
               };
               journal = {
                 order = 2;
-                query = g.loki ''topk(3, sum by (unit) (count_over_time({source="journal", level=~"error|warning"} [$__range])))'' {
-                  legend = "{{unit}}";
-                };
+                query =
+                  g.loki
+                    ''topk(3, sum by (unit) (count_over_time({source="journal", level=~"error|warning"} [$__range])))''
+                    {
+                      legend = "{{unit}}";
+                    };
               };
             };
           };

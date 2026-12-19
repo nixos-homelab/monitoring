@@ -530,7 +530,12 @@ let
     };
 in
 {
-  inherit mimirUid lokiUid legends ratioExpr;
+  inherit
+    mimirUid
+    lokiUid
+    legends
+    ratioExpr
+    ;
 
   # An alert rule for `homelab.grafana.alerting.groups.<group>.rules.<name>`: an instant query against Mimir (PromQL)
   # or Loki (LogQL, `datasource = "loki"`), each series reduced to its last value, firing while that is above or below
@@ -649,7 +654,9 @@ in
         if areas.${name}.namespaces == [ ] then
           e
         else
-          ''label_replace(${e}, "area", "${name}", "namespace", "${lib.concatStringsSep "|" areas.${name}.namespaces}")''
+          ''label_replace(${e}, "area", "${name}", "namespace", "${
+            lib.concatStringsSep "|" areas.${name}.namespaces
+          }")''
       ) ''label_replace(${inner}, "area", "other", "namespace", ".*")'' (lib.attrNames areas)
     })";
 
@@ -659,26 +666,21 @@ in
     lib.concatLists (
       lib.mapAttrsToList (
         name: color:
-        map
-          (n: {
-            matcher = {
-              id = "byName";
-              options = n;
-            };
-            properties = [
-              {
-                id = "color";
-                value = {
-                  mode = "fixed";
-                  fixedColor = color;
-                };
-              }
-            ];
-          })
-          (
-            [ name ]
-            ++ lib.optional (suffix != null) "${name}${suffix}"
-          )
+        map (n: {
+          matcher = {
+            id = "byName";
+            options = n;
+          };
+          properties = [
+            {
+              id = "color";
+              value = {
+                mode = "fixed";
+                fixedColor = color;
+              };
+            }
+          ];
+        }) ([ name ] ++ lib.optional (suffix != null) "${name}${suffix}")
       ) (areaColors areas)
     );
 
