@@ -1,7 +1,7 @@
 # Logs: Alloy tails the pods of its node and the node's journal, parses each line with the format its source names, and
 # writes it to Loki as one record per log record: the message alone as the line, a canonical level, fields under
 # canonical names as structured metadata, and labels saying which application and program wrote it
-{ ... }:
+{ self, ... }:
 {
   lib,
   config,
@@ -9,6 +9,8 @@
 }:
 let
   cfg = config.homelab.alloy.logs;
+  pods = self.lib.entries.enabled cfg.pods;
+  journal = self.lib.entries.enabled cfg.journal;
   inherit
     (import ./stages.nix {
       inherit lib;
@@ -184,7 +186,7 @@ let
           ;
         extraFields = s.fields;
       }
-    ) cfg.pods
+    ) pods
   );
   journalSources = lib.concatStrings (
     lib.mapAttrsToList (
@@ -194,7 +196,7 @@ let
         inherit (s) format service;
         extraFields = s.fields;
       }
-    ) cfg.journal
+    ) journal
   );
   # The sources' enabled demotions, each a match on its source's labels: a regex on the final message and one on each
   # field it names mark the record, a template lowers its level when all of them did. Each demotion marks under keys of
@@ -205,13 +207,13 @@ let
       map (d: d // { matchers = podMatchers s; }) (
         lib.attrValues (lib.filterAttrs (_: d: d.enable) s.demote)
       )
-    ) cfg.pods
+    ) pods
     ++ lib.mapAttrsToList (
       _: s:
       map (d: d // { matchers = journalMatchers s; }) (
         lib.attrValues (lib.filterAttrs (_: d: d.enable) s.demote)
       )
-    ) cfg.journal
+    ) journal
   );
   demoteStages = lib.concatStrings (
     lib.imap0 (

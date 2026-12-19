@@ -8,6 +8,7 @@
 }:
 let
   cfg = config.homelab.grafana.drilldown;
+  rows = self.lib.entries.enabled cfg.rows;
   g = self.lib.grafana;
   w = ''namespace="$workload"'';
   inherit (config.homelab.grafana.signals) requests limits;
@@ -193,7 +194,7 @@ in
         );
       };
     };
-    homelab.grafana.dashboards = lib.mkIf (cfg.rows != { }) {
+    homelab.grafana.dashboards = lib.mkIf (rows != { }) {
       workload.dashboard = g.dashboard {
         name = "workload";
         title = "Workload";
@@ -220,7 +221,7 @@ in
             )
             (
               lib.sort (a: b: if a.order == b.order then a.name < b.name else a.order < b.order) (
-                lib.mapAttrsToList (name: r: r // { inherit name; }) cfg.rows
+                lib.mapAttrsToList (name: r: r // { inherit name; }) rows
               )
             )
         );

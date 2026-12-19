@@ -1,9 +1,18 @@
 # What modules write into Grafana without running it: their panels on the Home, Workload and overview dashboards, the
 # signals their panels share, their alert rules, and whether Grafana runs on the host
-{ ... }:
+{ self, ... }:
 { lib, config, ... }:
 let
   cfg = config.homelab.grafana;
+  inherit (self.lib) entries;
+  annotations =
+    dashboard:
+    lib.types.attrsOf (
+      lib.types.submodule {
+        freeformType = lib.types.attrsOf lib.types.anything;
+        options.enable = entries.enable "${dashboard} has the annotation";
+      }
+    );
 in
 {
   key = "${toString __curPos.file}#modules.nixos.grafana-contract";
@@ -74,6 +83,7 @@ in
             { name, ... }:
             {
               options = {
+                enable = entries.enable "the Home dashboard has the row";
                 title = lib.mkOption {
                   description = "The row's name.";
                   type = lib.types.str;
@@ -133,13 +143,13 @@ in
       };
       annotations = lib.mkOption {
         description = "Moments the Home dashboard's time series mark, from `lib.grafana.annotation`, by name.";
-        type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+        type = annotations "the Home dashboard";
         default = { };
       };
       graphs = lib.mkOption {
         description = ''
           The panels below the health, packed onto the grid by `order` (each in the highest free spot, then widened into free
-          columns to its right), each shown while it has series. Several modules
+          columns to its right), each shown while it has enabled series. Several modules
           can feed one graph: one defines it (title, unit, ...), and each adds its `series`. A series' legend is its name
           unless its query says otherwise.
         '';
@@ -239,6 +249,7 @@ in
                 type = lib.types.attrsOf (
                   lib.types.submodule {
                     options = {
+                      enable = entries.enable "the graph has the series";
                       query = lib.mkOption {
                         description = "The query, from `lib.grafana.prom` or `lib.grafana.loki`, its legend the series' name.";
                         type = lib.types.attrsOf lib.types.anything;
@@ -276,8 +287,8 @@ in
     };
     overviews = lib.mkOption {
       description = ''
-        Overview dashboards from the modules' panels, each provisioned while it has panels. Its name is the dashboard's
-        uid; every one links to the others (tag `homelab`).
+        Overview dashboards from the modules' panels, each provisioned while it has enabled panels. Its name is the
+        dashboard's uid; every one links to the others (tag `homelab`).
       '';
       type = lib.types.attrsOf (
         lib.types.submodule {
@@ -304,7 +315,7 @@ in
                 Moments the board's time series mark, from `lib.grafana.annotation`, by name: a reboot, a pool going
                 degraded, a deploy.
               '';
-              type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+              type = annotations "the dashboard";
               default = { };
             };
             panels = lib.mkOption {
@@ -317,6 +328,7 @@ in
               type = lib.types.attrsOf (
                 lib.types.submodule {
                   options = {
+                    enable = entries.enable "the dashboard has the panel";
                     panel = lib.mkOption {
                       description = "The panel, from `lib.grafana`.";
                       type = lib.types.attrsOf lib.types.anything;
@@ -355,6 +367,7 @@ in
         type = lib.types.attrsOf (
           lib.types.submodule {
             options = {
+              enable = entries.enable "the Workload dashboard has the row";
               row = lib.mkOption {
                 description = "The row, from `lib.grafana.row`.";
                 type = lib.types.attrsOf lib.types.anything;
@@ -398,6 +411,7 @@ in
         type = lib.types.attrsOf (
           lib.types.submodule {
             options = {
+              enable = entries.enable "Grafana has the group's rules";
               interval = lib.mkOption {
                 description = "How often the group's rules are evaluated.";
                 type = lib.types.str;

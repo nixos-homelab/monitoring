@@ -18,6 +18,7 @@
 let
   gcfg = config.homelab.grafana;
   cfg = gcfg.alerting;
+  groups = self.lib.entries.enabled cfg.groups;
   orgId = 1;
   # The init container's view: the configuration's provisioning, and the directory Grafana reads it from
   sourceDir = "/etc/grafana/alerting";
@@ -47,7 +48,7 @@ let
   rules = lib.concatLists (
     lib.mapAttrsToList (
       group: g: lib.mapAttrsToList (name: rule: rule // { uid = ruleUid group name; }) g.rules
-    ) cfg.groups
+    ) groups
   );
   contactPoints = cfg.contactPoints // {
     ${muted} = [
@@ -82,7 +83,7 @@ let
       inherit (cfg) folder;
       inherit (g) interval;
       rules = lib.mapAttrsToList (name: rule: rule // { uid = ruleUid group name; }) g.rules;
-    }) (lib.filterAttrs (_: g: g.rules != { }) cfg.groups);
+    }) (lib.filterAttrs (_: g: g.rules != { }) groups);
     contactPoints = lib.mapAttrsToList (name: list: {
       inherit orgId name;
       receivers = lib.imap0 (i: integration: {
@@ -360,7 +361,7 @@ in
             assertion = nameType.check name && builtins.stringLength (ruleUid group name) <= 40;
             message = "homelab.grafana.alerting.groups.${group}.rules.${name}: a rule's name is lowercase words joined by dashes, and its uid ${ruleUid group name} at most 40 characters";
           }) g.rules
-        ) cfg.groups
+        ) groups
       )
       ++ lib.mapAttrsToList (name: list: {
         assertion =

@@ -47,7 +47,7 @@
               name = "pods.${n}";
               index = i;
             }) s.examples
-          ) logs.pods
+          ) (self.lib.entries.enabled logs.pods)
         )
         ++ lib.concatLists (
           lib.mapAttrsToList (
@@ -59,7 +59,7 @@
               name = "journal.${n}";
               index = i;
             }) s.examples
-          ) logs.journal
+          ) (self.lib.entries.enabled logs.journal)
         );
     in
     pkgs.runCommand "check-${name}"
@@ -130,7 +130,7 @@
                   inherit (q.model) expr;
                 }) (lib.filter (q: q.datasourceUid == self.lib.grafana.lokiUid) rule.data)
               ) (lib.attrValues g.rules)
-            ) (lib.attrValues (config.homelab.grafana.alerting.groups or { }))
+            ) (lib.attrValues (self.lib.entries.enabled (config.homelab.grafana.alerting.groups or { })))
           )
         );
         lokiConfig = pkgs.writeText "loki.json" (builtins.toJSON config.homelab.loki.config);

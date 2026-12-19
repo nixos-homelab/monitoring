@@ -1,6 +1,6 @@
 # What modules read and write of Alloy without running it: the targets it scrapes, the logs it parses, and whether it
 # runs on the host
-{ ... }:
+{ self, ... }:
 {
   lib,
   config,
@@ -9,6 +9,7 @@
 }:
 let
   cfg = config.homelab.alloy;
+  inherit (self.lib) entries;
   inherit
     (import ./stages.nix {
       inherit lib;
@@ -21,6 +22,7 @@ let
     { name, config, ... }:
     {
       options = {
+        enable = entries.enable "Alloy scrapes the target";
         namespace = lib.mkOption {
           description = "The namespace of the Service to scrape.";
           type = lib.types.str;
@@ -275,13 +277,16 @@ in
         Exporters running on the hosts themselves (NixOS services, not pods), scraped by the Alloy of each node at its
         node's address and this port, with `job` the name and `instance` and `node` the node's name. Alloy carries the
         target's egress label, `cluster.local/<name>-egress: allow`, which the CNI module turns into egress to the
-        hosts on that port. Like the monitors, scraped exactly while Alloy is on.
+        hosts on that port. Like the monitors, scraped exactly where Alloy runs and the entry is enabled.
       '';
       type = lib.types.attrsOf (
         lib.types.submodule {
-          options.port = lib.mkOption {
-            description = "The port the exporter listens on, on every node.";
-            type = lib.types.port;
+          options = {
+            enable = entries.enable "Alloy scrapes the exporter";
+            port = lib.mkOption {
+              description = "The port the exporter listens on, on every node.";
+              type = lib.types.port;
+            };
           };
         }
       );
@@ -290,8 +295,8 @@ in
     monitors = lib.mkOption {
       description = ''
         What Alloy scrapes, a ServiceMonitor each. A module with metrics sets its own here (importing this module) and
-        gets scraped exactly when Alloy is on: no flag per monitor. Every target gets a `node` label, the node of the
-        pod behind it; the rest are the operator's (`namespace`, `service`, `pod`, `container`, `endpoint`, `job`,
+        gets scraped exactly where Alloy runs and the entry is enabled. Every target gets a `node` label, the node of
+        the pod behind it; the rest are the operator's (`namespace`, `service`, `pod`, `container`, `endpoint`, `job`,
         `instance`), and a target's own labels of those names are kept as `exported_<name>`.
       '';
       type = lib.types.attrsOf (lib.types.submodule monitor);
@@ -447,14 +452,15 @@ in
       };
       pods = lib.mkOption {
         description = ''
-          Containers and the format of their lines, set by the module that runs them. A container no entry names gets a
-          generic format by the look of each line, and no multiline records.
+          Containers and the format of their lines, set by the module that runs them. A container no enabled entry names
+          gets a generic format by the look of each line, and no multiline records.
         '';
         type = lib.types.attrsOf (
           lib.types.submodule (
             { name, ... }:
             {
               options = {
+                enable = entries.enable "Alloy parses the containers' lines by this entry, in place of a generic format";
                 namespace = lib.mkOption {
                   description = "The pods' namespace, null for any.";
                   type = lib.types.nullOr lib.types.str;
@@ -497,14 +503,15 @@ in
       };
       journal = lib.mkOption {
         description = ''
-          Programs in the journal (`SYSLOG_IDENTIFIER`, else the command) and the format of their messages. The others
-          get a generic format by the look of each message, and the level of their priority.
+          Programs in the journal (`SYSLOG_IDENTIFIER`, else the command) and the format of their messages. Programs no
+          enabled entry names get a generic format by the look of each message, and the level of their priority.
         '';
         type = lib.types.attrsOf (
           lib.types.submodule (
             { name, ... }:
             {
               options = {
+                enable = entries.enable "Alloy parses the program's messages by this entry, in place of a generic format";
                 program = lib.mkOption {
                   description = "The `SYSLOG_IDENTIFIER`, or the command where a program sets none.";
                   type = lib.types.str;

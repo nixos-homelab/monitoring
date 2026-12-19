@@ -16,8 +16,13 @@ let
     lib.sort (a: b: if a.order == b.order then a.name < b.name else a.order < b.order) (
       lib.mapAttrsToList (name: v: v // { inherit name; }) attrs
     );
-  health = byOrder cfg.health;
-  graphs = byOrder (lib.filterAttrs (_: gr: gr.series != { }) cfg.graphs);
+  inherit (self.lib) entries;
+  health = byOrder (entries.enabled cfg.health);
+  graphs = byOrder (
+    lib.filterAttrs (_: gr: gr.series != { }) (
+      lib.mapAttrs (_: gr: gr // { series = entries.enabled gr.series; }) cfg.graphs
+    )
+  );
   alerting = config.homelab.grafana.alerting.enable;
   shown = health != [ ] || graphs != [ ] || alerting;
 
@@ -234,7 +239,9 @@ in
         description = "How the homelab is doing and where its resources go; a panel opens its dashboard";
         tags = [ "homelab" ];
         variables = lib.attrValues cfg.variables;
-        annotations = lib.attrValues cfg.annotations;
+        annotations = map (a: removeAttrs a [ "enable" ]) (
+          lib.attrValues (entries.enabled cfg.annotations)
+        );
         links = [
           (g.link {
             title = "Dashboards";

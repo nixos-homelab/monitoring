@@ -21,7 +21,7 @@
             }) (lib.filter (q: q.datasourceUid == self.lib.grafana.mimirUid) r.data)
           ) g.rules
         );
-      }) (config.homelab.grafana.alerting.groups or { });
+      }) (self.lib.entries.enabled (config.homelab.grafana.alerting.groups or { }));
       rules = pkgs.writeText "rules.json" (
         builtins.toJSON { groups = lib.filter (g: g.rules != [ ]) groups; }
       );

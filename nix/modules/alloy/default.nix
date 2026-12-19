@@ -8,6 +8,8 @@
 let
   images = inputs.homelab-shared.lib.images.pinned pkgs ./Dockerfile;
   cfg = config.homelab.alloy;
+  monitors = self.lib.entries.enabled cfg.monitors;
+  nodeTargets = self.lib.entries.enabled cfg.nodeTargets;
   workloads = config.homelab.workloads;
   kubelib = inputs.kube-generators.lib { inherit pkgs; };
   prometheusCrds = pkgs.fetchurl {
@@ -47,7 +49,7 @@ let
           forward_to = [prometheus.remote_write.mimir.receiver]
         }
       ''
-    ) cfg.nodeTargets
+    ) nodeTargets
   );
 in
 {
@@ -121,7 +123,7 @@ in
                     ) m.endpoint)
                   ];
                 };
-              }) cfg.monitors;
+              }) monitors;
               persistentVolumeClaims.alloy.spec = {
                 accessModes = [ "ReadWriteOnce" ];
                 resources.requests.storage = "1Gi";
@@ -219,8 +221,8 @@ in
                   ]
                   ++ lib.optional config.homelab.loki.present "loki"
                   ++ lib.optional config.homelab.mimir.present "mimir"
-                  ++ lib.attrNames cfg.nodeTargets
-                  ++ lib.filter (e: e != null) (lib.mapAttrsToList (_: m: m.egress) cfg.monitors);
+                  ++ lib.attrNames nodeTargets
+                  ++ lib.filter (e: e != null) (lib.mapAttrsToList (_: m: m.egress) monitors);
                   ports.web = {
                     containerPort = 3000;
                     from = [
@@ -340,7 +342,7 @@ in
                   };
                 };
               }
-          ) (lib.filterAttrs (_: m: m.podPort != null) cfg.monitors)
+          ) (lib.filterAttrs (_: m: m.podPort != null) monitors)
         );
       }
     ]

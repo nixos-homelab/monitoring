@@ -74,6 +74,8 @@
         flake = {
           lib = {
             importsApply = map (path: importApply path { inherit self inputs; });
+            # The `enable` of the contracts' entries, and the entries switched on
+            entries = import ./nix/lib/entries.nix { inherit lib; };
             # The log pipeline of a configuration on its examples
             logs = import ./nix/lib/logs { inherit self inputs lib; };
             # Dashboard builders for homelab.grafana.dashboards
@@ -198,11 +200,12 @@
                   config
                   ;
                 present = lib.filter (p: config.homelab.${p}.present) providers;
+                nodeTargets = self.lib.entries.enabled config.homelab.alloy.nodeTargets;
               in
               assert lib.assertMsg (present == [ ]) "Present without an implementation: ${toString present}";
               assert lib.assertMsg (
-                config.homelab.alloy.nodeTargets == { }
-              ) "Host exporters without Alloy: ${toString (lib.attrNames config.homelab.alloy.nodeTargets)}";
+                nodeTargets == { }
+              ) "Host exporters without Alloy: ${toString (lib.attrNames nodeTargets)}";
               pkgs.runCommand "without-providers"
                 {
                   nativeBuildInputs = [ pkgs.yq-go ];

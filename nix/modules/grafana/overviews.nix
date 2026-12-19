@@ -7,8 +7,18 @@
   ...
 }:
 let
-  cfg = config.homelab.grafana.overviews;
+  inherit (self.lib) entries;
   g = self.lib.grafana;
+  overviews = lib.filterAttrs (_: o: o.panels != { }) (
+    lib.mapAttrs (
+      _: o:
+      o
+      // {
+        panels = entries.enabled o.panels;
+        annotations = map (a: removeAttrs a [ "enable" ]) (lib.attrValues (entries.enabled o.annotations));
+      }
+    ) config.homelab.grafana.overviews
+  );
   byOrder =
     attrs:
     lib.sort (a: b: if a.order == b.order then a.name < b.name else a.order < b.order) (
@@ -20,10 +30,9 @@ in
     homelab.grafana.dashboards = lib.mapAttrs (name: o: {
       dashboard = g.dashboard {
         inherit name;
-        inherit (o) title description;
+        inherit (o) title description annotations;
         tags = [ "homelab" ];
         variables = lib.attrValues o.variables;
-        annotations = lib.attrValues o.annotations;
         links = [
           (g.link {
             title = "Homelab";
@@ -43,6 +52,6 @@ in
               tiles.items ++ (g.packBelow tiles.y (lib.filter (p: p.order >= 100) sorted)).spec.items;
           };
       };
-    }) (lib.filterAttrs (_: o: o.panels != { }) cfg);
+    }) overviews;
   };
 }
