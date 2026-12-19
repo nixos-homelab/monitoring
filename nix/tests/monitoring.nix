@@ -17,7 +17,10 @@ pkgs.testers.runNixOSTest {
     {
       imports =
         shared
-        ++ lib.attrValues inputs.homelab-storage.nixosModules
+        ++ [
+          inputs.homelab-storage.nixosModules.local-path
+          inputs.homelab-storage.nixosModules.postgresql
+        ]
         ++ features
         ++ [ inputs.homelab-shared.lib.checks.fixture ];
       networking.hostName = lib.mkForce "node";
@@ -28,10 +31,6 @@ pkgs.testers.runNixOSTest {
         };
         # The volumes of PostgreSQL, Alloy and Loki, directories on the node
         local-path.enable = true;
-        # Imported with the rest of storage, which this test doesn't run
-        nfs-provisioner.enable = false;
-        redis.enable = false;
-        smb.enable = false;
         workloads.securityContext = {
           runAsUser = 900;
           runAsGroup = 900;
