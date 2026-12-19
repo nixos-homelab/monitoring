@@ -85,12 +85,14 @@ A module says how its containers write: `homelab.alloy.logs.pods.<name>` names a
 `homelab.alloy.logs.formats` (logfmt, json, klog, go, golog, nest and plain from this repo, or a dialect the module adds) and
 gives example lines with the records they must become; `homelab.alloy.logs.journal.<program>` does the same for the
 journal. Containers no module describes get a format by the look of each line. `lib.logs.check` runs the pipeline on
-the examples with the pinned Alloy and Loki in a build:
+the examples with the pinned Alloy and Loki in a build. The machine has shared k3s and fixture and Alloy and Loki of
+this repo; the caller passes the features it needs, which run where they are imported, with `features` its own
+`lib.attrValues config.homelab.features`:
 
 ```nix
 checks.logs = inputs.homelab-monitoring.lib.logs.check {
   inherit pkgs;
-  modules = lib.attrValues self.nixosModules;
+  modules = features;
 };
 ```
 
