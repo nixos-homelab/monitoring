@@ -6,8 +6,8 @@
   lib,
 }:
 {
-  # In another homelab repo: `check { inherit pkgs; modules = lib.attrValues self.nixosModules ++ [ { homelab.<it>.enable
-  # = true; } ]; }`. The machine has shared's fixture and k3s, this flake's modules, Alloy and Loki on
+  # In another homelab repo: `check { inherit pkgs; modules = lib.attrValues self.nixosModules; }`. The machine has
+  # shared's fixture and k3s, and of this flake Alloy and Loki
   check =
     {
       pkgs,
@@ -22,14 +22,11 @@
           ++ lib.optional (
             inputs.homelab-shared.lib.checks.fixture.homelab ? cert-manager
           ) inputs.homelab-shared.nixosModules.cert-manager
-          ++ lib.attrValues self.nixosModules
           ++ [
+            self.nixosModules.alloy
+            self.nixosModules.loki
             inputs.homelab-shared.lib.checks.fixture
             { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
-            {
-              homelab.alloy.enable = true;
-              homelab.loki.enable = true;
-            }
           ]
           ++ modules;
         }).config,

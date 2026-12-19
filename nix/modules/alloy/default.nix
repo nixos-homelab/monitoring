@@ -65,7 +65,9 @@ in
         mimir-contract
       ];
       options.homelab.alloy = {
-        enable = lib.mkEnableOption "alloy";
+        enable = lib.mkEnableOption "alloy" // {
+          default = true;
+        };
         metrics.enable = lib.mkOption {
           description = "Whether Alloy scrapes its own metrics.";
           type = lib.types.bool;

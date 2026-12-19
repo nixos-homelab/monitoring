@@ -28,12 +28,10 @@ For the full list of module options, see [the documentation](https://nixos-homel
     inputs.homelab-monitoring.nixosModules.grafana
     inputs.homelab-monitoring.nixosModules.mimir
   ];
-  config = {
-    homelab.grafana.enable = true;
-    homelab.mimir.enable = true;
-  };
 }
 ```
+
+Importing a module turns its workload on; `homelab.<name>.enable = false` turns it off.
 
 ## Modules
 
@@ -92,7 +90,7 @@ the examples with the pinned Alloy and Loki in a build:
 ```nix
 checks.logs = inputs.homelab-monitoring.lib.logs.check {
   inherit pkgs;
-  modules = lib.attrValues self.nixosModules ++ [ { homelab.<module>.enable = true; } ];
+  modules = lib.attrValues self.nixosModules;
 };
 ```
 

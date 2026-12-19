@@ -22,7 +22,9 @@ in
         grafana-contract
       ];
       options.homelab.node-exporter = {
-        enable = lib.mkEnableOption "node-exporter";
+        enable = lib.mkEnableOption "node-exporter" // {
+          default = true;
+        };
       };
       config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
         homelab.cluster.imageLocks.${toString ./images.lock} = manifest.refs;

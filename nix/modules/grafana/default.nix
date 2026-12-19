@@ -37,7 +37,9 @@ in
         inputs.homelab-storage.nixosModules.postgresql-contract
       ];
       options.homelab.grafana = {
-        enable = lib.mkEnableOption "grafana";
+        enable = lib.mkEnableOption "grafana" // {
+          default = true;
+        };
         dashboards = lib.mkOption {
           description = ''
             Dashboards Grafana provisions, read-only in its UI. A module adds its own in a `grafana.nix` next to it; the

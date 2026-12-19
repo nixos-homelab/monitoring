@@ -38,13 +38,17 @@ pkgs.testers.runNixOSTest {
         };
         postgresql.enable = true;
         grafana = {
-          enable = true;
           # A board through every builder, as the home dashboard
           homeDashboard = "check";
           dashboards.check.dashboard = import ../checks/dashboard.nix { inherit (self.lib) grafana; };
         };
-        alloy.enable = true;
-        loki.enable = true;
+        # Imported with the rest of monitoring, which this test doesn't run
+        mimir.enable = false;
+        kube-state-metrics.enable = false;
+        node-exporter.enable = false;
+        smartctl-exporter.enable = false;
+        systemd-exporter.enable = false;
+        zfs-exporter.enable = false;
       };
       # The units a real machine has, which store the Secrets as soon as k3s is up, before the pods that need them start
       setup-secrets = {

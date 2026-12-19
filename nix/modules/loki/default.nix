@@ -20,7 +20,9 @@ in
         loki-contract
       ];
       options.homelab.loki = {
-        enable = lib.mkEnableOption "Loki";
+        enable = lib.mkEnableOption "Loki" // {
+          default = true;
+        };
         retention = lib.mkOption {
           description = "How long logs are kept, as a Loki duration.";
           type = lib.types.str;

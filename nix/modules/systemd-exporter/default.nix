@@ -20,7 +20,9 @@ in
         grafana-contract
       ];
       options.homelab.systemd-exporter = {
-        enable = lib.mkEnableOption "systemd-exporter";
+        enable = lib.mkEnableOption "systemd-exporter" // {
+          default = true;
+        };
       };
       config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
         services.prometheus.exporters.systemd.enable = true;

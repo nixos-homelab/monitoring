@@ -21,7 +21,9 @@ in
         loki-contract
       ];
       options.homelab.zfs-exporter = {
-        enable = lib.mkEnableOption "zfs-exporter";
+        enable = lib.mkEnableOption "zfs-exporter" // {
+          default = true;
+        };
       };
       config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
         services.prometheus.exporters.zfs.enable = true;

@@ -20,7 +20,9 @@ in
         mimir-contract
       ];
       options.homelab.mimir = {
-        enable = lib.mkEnableOption "Mimir";
+        enable = lib.mkEnableOption "Mimir" // {
+          default = true;
+        };
         retention = lib.mkOption {
           description = "How long metrics should be kept";
           type = lib.types.str;

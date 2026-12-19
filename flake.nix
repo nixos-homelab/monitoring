@@ -116,16 +116,7 @@
               ];
               homelab = {
                 postgresql.enable = true;
-                alloy.enable = true;
-                grafana.enable = true;
-                loki.enable = true;
-                mimir.enable = true;
-                node-exporter.enable = true;
-                smartctl-exporter.enable = true;
-                systemd-exporter.enable = true;
-                zfs-exporter.enable = true;
                 homepage.enable = true;
-                kube-state-metrics.enable = true;
                 # A board through every builder, as the home dashboard
                 grafana.homeDashboard = "check";
                 grafana.dashboards.check.dashboard = import ./nix/checks/dashboard.nix {
@@ -186,14 +177,7 @@
                         {
                           homelab = {
                             postgresql.enable = true;
-                            grafana.enable = true;
-                            loki.enable = true;
-                            mimir.enable = true;
-                            kube-state-metrics.enable = true;
-                            node-exporter.enable = true;
-                            smartctl-exporter.enable = true;
-                            systemd-exporter.enable = true;
-                            zfs-exporter.enable = true;
+                            alloy.enable = false;
                           };
                         }
                       ];

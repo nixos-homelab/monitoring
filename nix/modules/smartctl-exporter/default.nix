@@ -37,7 +37,9 @@ in
         grafana-contract
       ];
       options.homelab.smartctl-exporter = {
-        enable = lib.mkEnableOption "smartctl-exporter";
+        enable = lib.mkEnableOption "smartctl-exporter" // {
+          default = true;
+        };
       };
       config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
         services.prometheus.exporters.smartctl = {

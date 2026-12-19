@@ -66,7 +66,9 @@ in
         grafana-contract
       ];
       options.homelab.kube-state-metrics = {
-        enable = lib.mkEnableOption "kube-state-metrics";
+        enable = lib.mkEnableOption "kube-state-metrics" // {
+          default = true;
+        };
       };
       config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
         homelab.cluster.images = [ image ];
