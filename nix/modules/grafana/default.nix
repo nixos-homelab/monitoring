@@ -79,8 +79,6 @@ in
     self.nixosModules.loki-contract
     self.nixosModules.mimir-contract
     inputs.homelab-storage.nixosModules.postgresql
-    # Modules that import this one read homelab.loki.enable through it
-    self.nixosModules.loki
   ]
   ++ self.lib.importsApply [
     ./cluster.nix

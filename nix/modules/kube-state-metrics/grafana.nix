@@ -205,16 +205,19 @@ let
   };
 in
 {
-  imports = [ self.nixosModules.grafana ];
+  imports = [
+    self.nixosModules.alloy-contract
+    self.nixosModules.grafana-contract
+  ];
   options.homelab.kube-state-metrics.grafana.enable = lib.mkOption {
     description = "Whether the Services, Cluster and Workload dashboards have kube-state-metrics' panels.";
     type = lib.types.bool;
     default =
       config.homelab.kube-state-metrics.enable
-      && config.homelab.alloy.enable
-      && config.homelab.grafana.enable;
+      && config.homelab.alloy.present
+      && config.homelab.grafana.present;
     defaultText = lib.literalExpression ''
-      config.homelab.kube-state-metrics.enable && config.homelab.alloy.enable && config.homelab.grafana.enable
+      config.homelab.kube-state-metrics.enable && config.homelab.alloy.present && config.homelab.grafana.present
     '';
   };
   config = lib.mkIf config.homelab.kube-state-metrics.grafana.enable {

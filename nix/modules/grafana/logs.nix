@@ -6,7 +6,7 @@
   ...
 }:
 {
-  imports = [ self.nixosModules.alloy ];
+  imports = [ self.nixosModules.alloy-contract ];
   config = lib.mkIf config.homelab.grafana.enable {
     homelab.alloy.logs.pods.grafana = {
       format = "logfmt";

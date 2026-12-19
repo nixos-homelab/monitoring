@@ -10,14 +10,14 @@ let
   cfg = config.homelab.systemd-exporter;
 in
 {
-  imports = [ self.nixosModules.alloy ] ++ self.lib.importsApply [
+  imports = [ self.nixosModules.alloy-contract ] ++ self.lib.importsApply [
     ./grafana.nix
     ./alerts.nix
   ];
   options.homelab.systemd-exporter = {
     enable = lib.mkEnableOption "systemd-exporter";
   };
-  config = lib.mkIf (cfg.enable && config.homelab.alloy.enable) {
+  config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
     services.prometheus.exporters.systemd.enable = true;
     homelab.alloy.nodeTargets.systemd-exporter.port = config.services.prometheus.exporters.systemd.port;
   };

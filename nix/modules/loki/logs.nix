@@ -6,7 +6,7 @@
   ...
 }:
 {
-  imports = [ self.nixosModules.alloy ];
+  imports = [ self.nixosModules.alloy-contract ];
   config = lib.mkIf config.homelab.loki.enable {
     # The query statistics have no msg: the query type, status and duration stand in for it
     homelab.alloy.logs.formats.loki = {

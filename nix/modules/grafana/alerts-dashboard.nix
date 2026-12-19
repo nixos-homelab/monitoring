@@ -82,6 +82,7 @@ let
   ];
 in
 {
+  imports = [ self.nixosModules.mimir-contract ];
   config = lib.mkIf (config.homelab.grafana.enable && enabled) {
     homelab.kubernetes.submodules.instances.grafana.args.container.env = {
       # Annotations stay the history Grafana's alerting pages read; Mimir gets GRAFANA_ALERTS besides

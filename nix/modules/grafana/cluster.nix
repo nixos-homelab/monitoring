@@ -1,6 +1,5 @@
 # The Cluster dashboard's own panels: CPU and memory by namespace, from the kubelet's cAdvisor that Alloy scrapes,
-# and against what the nodes can allocate where kube-state-metrics says. Here rather than in Alloy's module for the
-# reason drilldown.nix gives
+# and against what the nodes can allocate where kube-state-metrics says
 { self, ... }:
 {
   lib,
@@ -43,6 +42,7 @@ let
   };
 in
 {
+  imports = [ self.nixosModules.alloy-contract ];
   config = lib.mkIf (config.homelab.grafana.enable && config.homelab.alloy.present) {
     homelab.grafana.home.areas.monitoring = {
       color = "#19b6c4";

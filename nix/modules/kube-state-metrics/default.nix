@@ -56,7 +56,7 @@ let
   labels."app.kubernetes.io/name" = "kube-state-metrics";
 in
 {
-  imports = [ self.nixosModules.alloy ] ++ self.lib.importsApply [
+  imports = [ self.nixosModules.alloy-contract ] ++ self.lib.importsApply [
     ./grafana.nix
     ./alerts.nix
     ./logs.nix

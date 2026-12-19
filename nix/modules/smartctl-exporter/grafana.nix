@@ -47,16 +47,19 @@ let
   };
 in
 {
-  imports = [ self.nixosModules.grafana ];
+  imports = [
+    self.nixosModules.alloy-contract
+    self.nixosModules.grafana-contract
+  ];
   options.homelab.smartctl-exporter.grafana.enable = lib.mkOption {
     description = "Whether the NAS health dashboard has the smartctl exporter's panels.";
     type = lib.types.bool;
     default =
       config.homelab.smartctl-exporter.enable
-      && config.homelab.alloy.enable
-      && config.homelab.grafana.enable;
+      && config.homelab.alloy.present
+      && config.homelab.grafana.present;
     defaultText = lib.literalExpression ''
-      config.homelab.smartctl-exporter.enable && config.homelab.alloy.enable && config.homelab.grafana.enable
+      config.homelab.smartctl-exporter.enable && config.homelab.alloy.present && config.homelab.grafana.present
     '';
   };
   config = lib.mkIf config.homelab.smartctl-exporter.grafana.enable {

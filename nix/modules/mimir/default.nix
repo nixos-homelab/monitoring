@@ -11,7 +11,6 @@ let
 in
 {
   imports = [
-    self.nixosModules.alloy
     self.nixosModules.mimir-contract
   ]
   ++ self.lib.importsApply [

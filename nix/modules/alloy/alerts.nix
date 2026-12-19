@@ -1,6 +1,5 @@
 # Alloy's alert rules: a scrape target down; and, from the journal Alloy ships to Loki, the kernel's block I/O errors
-# and OOM kills. Grafana's module imports Alloy's (through Loki's), so it imports this file rather than Alloy's
-# importing Grafana's
+# and OOM kills
 { self, ... }:
 {
   lib,
@@ -13,11 +12,16 @@ let
   kernel = ''{source="journal", program="kernel"}'';
 in
 {
+  imports = [
+    self.nixosModules.alloy-contract
+    self.nixosModules.grafana-contract
+    self.nixosModules.loki-contract
+  ];
   options.homelab.alloy.alerts.enable = lib.mkOption {
     description = "Whether Grafana alerts on Alloy's scrape targets, and on kernel errors in the journal while Alloy ships it.";
     type = lib.types.bool;
-    default = cfg.enable && config.homelab.grafana.alerting.enable;
-    defaultText = lib.literalExpression "config.homelab.alloy.enable && config.homelab.grafana.alerting.enable";
+    default = config.homelab.alloy.present && config.homelab.grafana.alerting.enable;
+    defaultText = lib.literalExpression "config.homelab.alloy.present && config.homelab.grafana.alerting.enable";
   };
   config = lib.mkIf cfg.alerts.enable {
     homelab.grafana.alerting.groups.alloy.rules = {
@@ -30,7 +34,7 @@ in
         summary = "Alloy can't scrape {{ $labels.job }} at {{ $labels.instance }}";
       };
     }
-    // lib.optionalAttrs (cfg.logs.enable && config.homelab.loki.enable) {
+    // lib.optionalAttrs (cfg.logs.enable && config.homelab.loki.present) {
       kernel-io-errors = g.alert {
         title = "Kernel I/O errors";
         datasource = "loki";

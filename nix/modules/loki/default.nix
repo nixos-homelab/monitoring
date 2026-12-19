@@ -12,7 +12,7 @@ in
 {
   key = "${toString __curPos.file}#modules.nixos.loki";
   imports = [
-    self.nixosModules.alloy
+    self.nixosModules.alloy-contract
     self.nixosModules.loki-contract
   ]
   ++ self.lib.importsApply [

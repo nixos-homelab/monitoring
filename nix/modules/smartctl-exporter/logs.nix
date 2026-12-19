@@ -6,7 +6,7 @@
   ...
 }:
 {
-  imports = [ self.nixosModules.alloy ];
+  imports = [ self.nixosModules.alloy-contract ];
   config = lib.mkIf config.homelab.smartctl-exporter.enable {
     homelab.alloy.logs.journal.smartctl_exporter = {
       format = "logfmt";

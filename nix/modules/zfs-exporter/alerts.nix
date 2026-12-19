@@ -28,13 +28,20 @@ let
     );
 in
 {
-  imports = [ self.nixosModules.grafana ];
+  imports = [
+    self.nixosModules.alloy-contract
+    self.nixosModules.grafana-contract
+    self.nixosModules.loki-contract
+  ];
   options.homelab.zfs-exporter.alerts.enable = lib.mkOption {
     description = "Whether Grafana alerts on the ZFS pools, and on ZED's zevents while Loki runs.";
     type = lib.types.bool;
-    default = cfg.enable && config.homelab.alloy.enable && config.homelab.grafana.alerting.enable;
+    default =
+      config.homelab.zfs-exporter.enable
+      && config.homelab.alloy.present
+      && config.homelab.grafana.alerting.enable;
     defaultText = lib.literalExpression ''
-      config.homelab.zfs-exporter.enable && config.homelab.alloy.enable && config.homelab.grafana.alerting.enable
+      config.homelab.zfs-exporter.enable && config.homelab.alloy.present && config.homelab.grafana.alerting.enable
     '';
   };
   config = lib.mkIf cfg.alerts.enable {
@@ -88,7 +95,7 @@ in
         dashboardUid = "nas";
       };
     }
-    // lib.optionalAttrs config.homelab.loki.enable {
+    // lib.optionalAttrs config.homelab.loki.present {
       data-errors = event {
         title = "ZFS data errors";
         query = zevents "data" "";

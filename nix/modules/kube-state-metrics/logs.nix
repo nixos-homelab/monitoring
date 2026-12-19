@@ -6,7 +6,7 @@
   ...
 }:
 {
-  imports = [ self.nixosModules.alloy ];
+  imports = [ self.nixosModules.alloy-contract ];
   config = lib.mkIf config.homelab.kube-state-metrics.enable {
     homelab.alloy.logs.pods.kube-state-metrics = {
       format = "klog";

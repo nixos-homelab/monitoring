@@ -12,7 +12,7 @@ let
   manifest = hllib.images.chart pkgs ./images.lock ./node-exporter.yaml;
 in
 {
-  imports = [ self.nixosModules.alloy ] ++ self.lib.importsApply [
+  imports = [ self.nixosModules.alloy-contract ] ++ self.lib.importsApply [
     ./grafana.nix
     ./logs.nix
   ];

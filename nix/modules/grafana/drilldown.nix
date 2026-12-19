@@ -50,12 +50,11 @@ let
       ];
 in
 {
+  imports = [ self.nixosModules.alloy-contract ];
   # The condition on the rows sits on the definition: on the whole config it would need the rows to know whether
   # this module defines any
   config = lib.mkIf config.homelab.grafana.enable {
-    # Its own rows, for every workload: what Alloy scrapes of every pod, the targets and the kubelet's cAdvisor. Here
-    # rather than in Alloy's module, which this one imports already (metrics.nix): Alloy importing this one back
-    # made the module system recurse while collecting the imports
+    # Its own rows, for every workload: what Alloy scrapes of every pod, the targets and the kubelet's cAdvisor
     homelab.grafana.drilldown.rows = lib.mkIf config.homelab.alloy.present {
       targets = {
         order = 100;

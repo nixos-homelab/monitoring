@@ -214,6 +214,7 @@ let
     };
 in
 {
+  imports = [ self.nixosModules.mimir-contract ];
   options.homelab.grafana.home = {
     tiles = lib.mkOption {
       description = ''

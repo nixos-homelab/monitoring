@@ -10,14 +10,14 @@ let
   cfg = config.homelab.zfs-exporter;
 in
 {
-  imports = [ self.nixosModules.alloy ] ++ self.lib.importsApply [
+  imports = [ self.nixosModules.alloy-contract ] ++ self.lib.importsApply [
     ./grafana.nix
     ./alerts.nix
   ];
   options.homelab.zfs-exporter = {
     enable = lib.mkEnableOption "zfs-exporter";
   };
-  config = lib.mkIf (cfg.enable && config.homelab.alloy.enable) {
+  config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
     services.prometheus.exporters.zfs.enable = true;
     homelab.alloy.nodeTargets.zfs-exporter.port = config.services.prometheus.exporters.zfs.port;
   };

@@ -27,7 +27,7 @@ let
   };
 in
 {
-  imports = [ self.nixosModules.alloy ] ++ self.lib.importsApply [
+  imports = [ self.nixosModules.alloy-contract ] ++ self.lib.importsApply [
     ./grafana.nix
     ./alerts.nix
     ./logs.nix
@@ -35,7 +35,7 @@ in
   options.homelab.smartctl-exporter = {
     enable = lib.mkEnableOption "smartctl-exporter";
   };
-  config = lib.mkIf (cfg.enable && config.homelab.alloy.enable) {
+  config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
     services.prometheus.exporters.smartctl = {
       enable = true;
       extraFlags = [ "--smartctl.path=${lib.getExe' pkgs.smartmontools "smartctl"}" ];

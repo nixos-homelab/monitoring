@@ -6,7 +6,7 @@
   ...
 }:
 {
-  imports = [ self.nixosModules.alloy ];
+  imports = [ self.nixosModules.alloy-contract ];
   config = lib.mkIf config.homelab.node-exporter.enable {
     homelab.alloy.logs.pods.node-exporter = {
       format = "logfmt";

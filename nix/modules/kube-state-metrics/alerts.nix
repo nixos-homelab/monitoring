@@ -15,13 +15,19 @@ let
     "max by (namespace, ${kind}) (${desired} - ${available}) > 0";
 in
 {
-  imports = [ self.nixosModules.grafana ];
+  imports = [
+    self.nixosModules.alloy-contract
+    self.nixosModules.grafana-contract
+  ];
   options.homelab.kube-state-metrics.alerts.enable = lib.mkOption {
     description = "Whether Grafana alerts on the cluster's pods, workloads, Jobs and nodes.";
     type = lib.types.bool;
-    default = cfg.enable && config.homelab.alloy.enable && config.homelab.grafana.alerting.enable;
+    default =
+      config.homelab.kube-state-metrics.enable
+      && config.homelab.alloy.present
+      && config.homelab.grafana.alerting.enable;
     defaultText = lib.literalExpression ''
-      config.homelab.kube-state-metrics.enable && config.homelab.alloy.enable && config.homelab.grafana.alerting.enable
+      config.homelab.kube-state-metrics.enable && config.homelab.alloy.present && config.homelab.grafana.alerting.enable
     '';
   };
   config = lib.mkIf cfg.alerts.enable {

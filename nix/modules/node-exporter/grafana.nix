@@ -74,14 +74,19 @@ let
   };
 in
 {
-  imports = [ self.nixosModules.grafana ];
+  imports = [
+    self.nixosModules.alloy-contract
+    self.nixosModules.grafana-contract
+  ];
   options.homelab.node-exporter.grafana.enable = lib.mkOption {
     description = "Whether the NAS health dashboard has the node exporter's panels.";
     type = lib.types.bool;
     default =
-      config.homelab.node-exporter.enable && config.homelab.alloy.enable && config.homelab.grafana.enable;
+      config.homelab.node-exporter.enable
+      && config.homelab.alloy.present
+      && config.homelab.grafana.present;
     defaultText = lib.literalExpression ''
-      config.homelab.node-exporter.enable && config.homelab.alloy.enable && config.homelab.grafana.enable
+      config.homelab.node-exporter.enable && config.homelab.alloy.present && config.homelab.grafana.present
     '';
   };
   config = lib.mkIf config.homelab.node-exporter.grafana.enable {

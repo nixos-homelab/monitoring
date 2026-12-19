@@ -17,6 +17,7 @@ let
   ];
 in
 {
+  imports = [ self.nixosModules.alloy-contract ];
   config = lib.mkIf (config.homelab.grafana.enable && config.homelab.alloy.present) {
     homelab.grafana.home.health.endpoints = {
       title = "Endpoints";
