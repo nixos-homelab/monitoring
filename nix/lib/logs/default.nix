@@ -17,12 +17,6 @@
         (inputs.nixpkgs.lib.nixosSystem {
           modules = [
             inputs.homelab-shared.nixosModules.k3s
-          ]
-          # For the issuers the fixture of shared sets up. Dead once it no longer sets them
-          ++ lib.optional (
-            inputs.homelab-shared.lib.checks.fixture.homelab ? cert-manager
-          ) inputs.homelab-shared.nixosModules.cert-manager
-          ++ [
             self.nixosModules.alloy
             self.nixosModules.loki
             inputs.homelab-shared.lib.checks.fixture

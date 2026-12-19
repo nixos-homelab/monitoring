@@ -101,13 +101,7 @@
             ...
           }:
           let
-            # k3s for the fixture, and cert-manager for the issuers it sets up, which no workload of this flake uses
-            # Dead once the fixture of shared no longer sets the issuers of cert-manager
-            shared = [
-              inputs.homelab-shared.nixosModules.k3s
-              inputs.homelab-shared.nixosModules.cert-manager
-              { homelab.cert-manager.enable = false; }
-            ];
+            shared = [ inputs.homelab-shared.nixosModules.k3s ];
             # Every module of this flake on, with the check dashboard as the home dashboard
             everything = {
               imports = [
@@ -116,7 +110,6 @@
               ];
               homelab = {
                 postgresql.enable = true;
-                homepage.enable = true;
                 # A board through every builder, as the home dashboard
                 grafana.homeDashboard = "check";
                 grafana.dashboards.check.dashboard = import ./nix/checks/dashboard.nix {
