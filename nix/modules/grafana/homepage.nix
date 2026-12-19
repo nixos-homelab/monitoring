@@ -4,23 +4,12 @@
   config,
   ...
 }:
-let
-  cfg = config.homelab.homepage.integrations.grafana;
-in
 {
-  options.homelab.homepage.integrations.grafana = {
-    enable = lib.mkOption {
-      description = "integration of grafana with homepage";
-      type = lib.types.bool;
-      default = config.homelab.grafana.enable && config.homelab.homepage.enable;
-    };
-  };
   imports = [
-    inputs.homelab-shared.nixosModules.homepage
+    inputs.homelab-shared.nixosModules.homepage-contract
     self.nixosModules.homepage
   ];
-  config = lib.mkIf cfg.enable {
-    homelab.kubernetes.submodules.instances.homepage.args.allowEgress = [ "grafana" ];
+  config = lib.mkIf config.homelab.grafana.enable {
     homelab.homepage = {
       sections.Monitoring.enable = lib.mkDefault true;
       services.Monitoring.Grafana = {
@@ -43,6 +32,7 @@ in
             };
           }
         ];
+        egress = [ "grafana" ];
       };
     };
   };

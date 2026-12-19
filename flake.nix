@@ -218,10 +218,7 @@
                 repoLinkPrefix = "https://github.com/nixos-homelab/monitoring/blob/main";
                 prefixGroups = {
                   alloy = [ "homelab.alloy" ];
-                  grafana = [
-                    "homelab.grafana"
-                    "homelab.homepage.integrations.grafana"
-                  ];
+                  grafana = [ "homelab.grafana" ];
                   kube-state-metrics = [ "homelab.kube-state-metrics" ];
                   node-exporter = [ "homelab.node-exporter" ];
                   loki = [ "homelab.loki" ];
