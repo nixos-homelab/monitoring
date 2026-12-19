@@ -73,13 +73,6 @@ in
     self.nixosModules.alloy-contract
     self.nixosModules.loki-contract
   ];
-  options.homelab.loki.grafana.enable = lib.mkOption {
-    description = "Whether Grafana's boards show the logs in Loki: a Workload row, the journal on NAS health, every namespace on Cluster and a Home tile.";
-    type = lib.types.bool;
-    default =
-      config.homelab.loki.present && config.homelab.alloy.present && config.homelab.alloy.logs.enable;
-    defaultText = lib.literalExpression "config.homelab.loki.present && config.homelab.alloy.present && config.homelab.alloy.logs.enable";
-  };
   config = lib.mkIf (config.homelab.grafana.enable && cfg.enable) {
     homelab.grafana.drilldown = {
       variables = {
