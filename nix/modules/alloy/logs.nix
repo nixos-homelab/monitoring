@@ -9,13 +9,17 @@
 }:
 let
   cfg = config.homelab.alloy.logs;
-  # A string as an Alloy string literal (JSON's escapes are Alloy's)
-  str = builtins.toJSON;
-  # An attrset as an Alloy object of strings
-  obj =
-    attrs: "{ ${lib.concatStringsSep ", " (lib.mapAttrsToList (k: v: "${str k} = ${str v}") attrs)} }";
-  # The prefix generic formats extract raw field names under, apart from the labels Alloy seeds into the extracted map
-  rawPrefix = "f.";
+  inherit
+    (import ./stages.nix {
+      inherit lib;
+      logs = cfg;
+    })
+    str
+    obj
+    rawPrefix
+    allFields
+    extractStages
+    ;
 
   levelTemplate =
     extra:
@@ -108,24 +112,6 @@ let
       ''
     ) allFields
   );
-  # Message and level come out of the same table as the rest, but end up as the line and a label
-  allFields = cfg.fields // {
-    message = [
-      "msg"
-      "message"
-      "MESSAGE"
-      "Message"
-    ];
-    level = [
-      "level"
-      "lvl"
-      "severity"
-      "Level"
-      "LEVEL"
-      "loglevel"
-      "log.level"
-    ];
-  };
   metadataFields = lib.attrNames cfg.fields;
   levelChain = lib.foldr (
     raw: rest: ''{{ with index . "${rawPrefix}${raw}" }}{{ . }}{{ else }}${rest}{{ end }}''
@@ -168,62 +154,6 @@ let
       values = ["parsed", "priority"]
     }
   '';
-
-  # The generic formats extract every raw field name of the table, under rawPrefix
-  rawNames = lib.unique (lib.concatLists (lib.attrValues allFields));
-  # Raw names under rawPrefix, from the line or an extracted value, as logfmt or JSON
-  extractStages =
-    { kind, source }:
-    names:
-    if kind == "logfmt" then
-      ''
-        stage.logfmt {
-          ${lib.optionalString (source != null) "source  = ${str source}"}
-          mapping = ${obj (lib.listToAttrs (map (r: lib.nameValuePair "${rawPrefix}${r}" r) names))}
-        }
-      ''
-    else
-      ''
-        stage.json {
-          ${lib.optionalString (source != null) "source      = ${str source}"}
-          expressions = ${
-            obj (lib.listToAttrs (map (r: lib.nameValuePair "${rawPrefix}${r}" (str r)) names))
-          }
-        }
-      '';
-  logfmtStages =
-    source:
-    extractStages {
-      kind = "logfmt";
-      inherit source;
-    } rawNames;
-  jsonStages = extractStages {
-    kind = "json";
-    source = null;
-  } rawNames;
-  # A Go program's records start with a key (logfmt), a klog header, or a panic; the goroutine dump that follows a
-  # panic belongs to it
-  goFirstline = "^(?:[A-Za-z_][A-Za-z0-9_.-]*=|[IWEF]\\d{4} |panic: |fatal error: )";
-  panicStages = ''
-    stage.regex {
-      expression = "^(?P<message>(?P<level>panic|fatal error): (?s:.*))$"
-    }
-  '';
-  klogStages = ''
-    stage.regex {
-      expression = "^(?P<level>[IWEF])\\d{4} \\d\\d:\\d\\d:\\d\\d\\.\\d+\\s+(?P<thread>\\d+) (?P<caller>[^\\]]+)\\] (?s)(?P<message>.*)$"
-    }
-    stage.regex {
-      source     = "message"
-      expression = "^\"(?P<message>(?:[^\"\\\\]|\\\\.)*)\"\\s*(?P<kv>.*)$"
-    }
-    ${logfmtStages "kv"}
-    stage.template {
-      source   = "message"
-      template = "{{ Replace .Value \"\\\\\\\"\" \"\\\"\" -1 }}"
-    }
-  '';
-
   # The labels of a pod source's lines, and of a journal source's
   podMatchers =
     s:
@@ -471,280 +401,13 @@ let
       }
     }
   '';
-
-  format = lib.types.submodule {
-    options = {
-      firstline = lib.mkOption {
-        description = ''
-          An RE2 regular expression matching the first line of a record. Lines that don't match belong to the record
-          before them (a stack trace, a pretty-printed object), up to 500 lines. Null for one record per line.
-        '';
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-      };
-      decolorize = lib.mkOption {
-        description = "Whether to strip ANSI colour codes before parsing.";
-        type = lib.types.bool;
-        default = false;
-      };
-      stages = lib.mkOption {
-        description = ''
-          `loki.process` stages that parse a record. They leave `message` in the extracted map (the line otherwise
-          stays whole), `level` with the raw level, and other fields either under their canonical names
-          (`homelab.alloy.logs.fields`) or under `f.<raw name>`. A `program` sets the label of that name, for
-          containers that run several programs. Match the message with `(?s)` so it keeps the lines of a multiline
-          record.
-        '';
-        type = lib.types.lines;
-      };
-      fields = lib.mkOption {
-        description = ''
-          How a source's own `fields` are read from a record of this format: as logfmt or JSON, from the line (source
-          null) or an extracted value. Null where the format reads no key-value pairs.
-        '';
-        type = lib.types.nullOr (
-          lib.types.submodule {
-            options = {
-              kind = lib.mkOption {
-                description = "How the key-value pairs are written.";
-                type = lib.types.enum [
-                  "logfmt"
-                  "json"
-                ];
-              };
-              source = lib.mkOption {
-                description = "The extracted value that holds them, or null for the whole line.";
-                type = lib.types.nullOr lib.types.str;
-                default = null;
-              };
-            };
-          }
-        );
-        default = null;
-      };
-      levels = lib.mkOption {
-        description = ''
-          Raw levels of this format and the canonical level each means, over `homelab.alloy.logs.levels`, compared
-          lowercased.
-        '';
-        type = lib.types.attrsOf (lib.types.listOf lib.types.str);
-        default = { };
-        example = {
-          warning = [ "#" ];
-          verbose = [ "-" ];
-        };
-      };
-    };
-  };
-  example = lib.types.submodule {
-    options = {
-      lines = lib.mkOption {
-        description = "Lines as the source writes them, in order.";
-        type = lib.types.listOf lib.types.str;
-      };
-      labels = lib.mkOption {
-        description = "Labels the lines come with, over those of the source (a `namespace` and `container` for a source that matches several).";
-        type = lib.types.attrsOf lib.types.str;
-        default = { };
-      };
-      expect = lib.mkOption {
-        description = ''
-          The records Loki must hold afterwards, in order: `message`, `level`, and optionally `program`,
-          `service_name` and `fields` (structured metadata that must be present with these values).
-        '';
-        type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
-      };
-    };
-  };
-  examplesOption = lib.mkOption {
-    description = "Lines and the records they must become, run by `lib.logs.check`.";
-    type = lib.types.listOf example;
-    default = [ ];
-  };
-  demoteOption = lib.mkOption {
-    description = ''
-      Messages of this source that say nothing worth their level, by name: a health check, a heartbeat, a line whose
-      content is all in fields. They get `level` in place of the one they came with, while `enable`, which follows
-      `homelab.alloy.logs.demoteNoise`, is on.
-    '';
-    type = lib.types.attrsOf (
-      lib.types.submodule {
-        options = {
-          expression = lib.mkOption {
-            description = "An RE2 regular expression the whole message matches, after parsing and redaction.";
-            type = lib.types.str;
-          };
-          fields = lib.mkOption {
-            description = ''
-              RE2 regular expressions by canonical field name (`error`, `component`, ...): the whole value of each field
-              must match as well, for a message that says little and leaves the rest to its fields.
-            '';
-            type = lib.types.attrsOf lib.types.str;
-            default = { };
-            example.error = "error syncing CronJobController .*";
-          };
-          level = lib.mkOption {
-            description = "The level they get: one of the names in `homelab.alloy.logs.levels`.";
-            type = lib.types.str;
-            default = "debug";
-          };
-          enable = lib.mkOption {
-            description = "Whether these messages get `level`.";
-            type = lib.types.bool;
-            default = cfg.demoteNoise;
-            defaultText = lib.literalExpression "config.homelab.alloy.logs.demoteNoise";
-          };
-        };
-      }
-    );
-    default = { };
-  };
-  fieldsOption = lib.mkOption {
-    description = ''
-      More fields of this source: raw name to canonical name. The canonical name joins the structured metadata only if
-      `homelab.alloy.logs.fields` has it.
-    '';
-    type = lib.types.attrsOf lib.types.str;
-    default = { };
-  };
 in
 {
   options.homelab.alloy.logs = {
-    enable = lib.mkEnableOption "shipping the pods' and the journal's logs to Loki; the Loki module turns it on";
     url = lib.mkOption {
       description = "Loki's push endpoint.";
       type = lib.types.str;
       default = "http://loki.loki:3100/loki/api/v1/push";
-    };
-    levels = lib.mkOption {
-      description = ''
-        The canonical levels and the raw levels each stands for, compared lowercased. A record's level is one of these
-        names, `defaultLevel` for a record without a level, or `unknown` for a raw level the table lacks; a format adds
-        raw levels of its own in its `levels`.
-      '';
-      type = lib.types.attrsOf (lib.types.listOf lib.types.str);
-      default = {
-        error = [
-          "err"
-          "eror"
-          "e"
-          "fatal"
-          "f"
-          "fatl"
-          "crit"
-          "critical"
-          "alert"
-          "emerg"
-          "emergency"
-          "panic"
-          "severe"
-          "ftl"
-        ];
-        warning = [
-          "warn"
-          "wrn"
-          "w"
-          "wa"
-        ];
-        info = [
-          "inf"
-          "i"
-          "information"
-          "informational"
-          "notice"
-          "log"
-        ];
-        verbose = [
-          "verb"
-          "vrb"
-        ];
-        debug = [
-          "dbg"
-          "dbug"
-          "d"
-          "trace"
-          "trc"
-        ];
-      };
-    };
-    fields = lib.mkOption {
-      description = ''
-        The canonical field names and the raw names formats find them under. These, and only these, become structured
-        metadata (Alloy seeds an entry's labels into the extracted map, so no catch-all can tell fields from labels);
-        `keepRaw` keeps the rest.
-      '';
-      type = lib.types.attrsOf (lib.types.listOf lib.types.str);
-      default = {
-        component = [
-          "component"
-          "logger"
-          "module"
-          "name"
-          "context"
-          "log.pkg"
-          "target"
-          "subsys"
-          "subsystem"
-        ];
-        caller = [
-          "caller"
-          "file"
-        ];
-        error = [
-          "error"
-          "err"
-          "exception"
-        ];
-        pid = [ "pid" ];
-        thread = [
-          "thread"
-          "tid"
-        ];
-        request_id = [
-          "request_id"
-          "requestId"
-          "request-id"
-          "reqId"
-          "req_id"
-          "traceID"
-        ];
-        trace_id = [
-          "trace_id"
-          "traceId"
-          "trace-id"
-        ];
-        user = [
-          "user"
-          "user_id"
-          "userId"
-          "username"
-        ];
-        method = [ "method" ];
-        path = [
-          "path"
-          "url"
-          "uri"
-        ];
-        status = [
-          "status"
-          "status_code"
-          "statusCode"
-        ];
-        duration = [
-          "duration"
-          "elapsed"
-          "took"
-          "responseTime"
-          "duration_ms"
-        ];
-        remote_addr = [
-          "remote_addr"
-          "remote-address"
-          "remoteAddress"
-          "client_ip"
-          "remote"
-        ];
-      };
     };
     defaultLevel = lib.mkOption {
       description = ''
@@ -775,110 +438,10 @@ in
         default = "(removed)";
       };
     };
-    demoteNoise = lib.mkOption {
-      description = ''
-        Whether the messages the sources' `demote` name get their lower level (debug, mostly): the default of every
-        demotion's `enable`. Off, every message keeps the level it came with.
-      '';
-      type = lib.types.bool;
-      default = true;
-    };
     keepRaw = lib.mkOption {
       description = "Whether a record keeps its original text as metadata `raw` when its message is something else.";
       type = lib.types.bool;
       default = true;
-    };
-    formats = lib.mkOption {
-      description = ''
-        Parsers by name. This module has the generic ones (logfmt, json, klog, go, golog, plain); a module adds the
-        dialects of its apps next to them.
-      '';
-      type = lib.types.attrsOf format;
-      default = { };
-    };
-    pods = lib.mkOption {
-      description = ''
-        Containers and the format of their lines, set by the module that runs them. A container no entry names gets a
-        generic format by the look of each line, and no multiline records.
-      '';
-      type = lib.types.attrsOf (
-        lib.types.submodule (
-          { name, ... }:
-          {
-            options = {
-              namespace = lib.mkOption {
-                description = "The pods' namespace, null for any.";
-                type = lib.types.nullOr lib.types.str;
-                default = name;
-                defaultText = lib.literalExpression "name";
-              };
-              container = lib.mkOption {
-                description = "The container's name.";
-                type = lib.types.str;
-                default = name;
-                defaultText = lib.literalExpression "name";
-              };
-              containerPattern = lib.mkOption {
-                description = "A regular expression (RE2) the container's name matches in full, in place of `container`.";
-                type = lib.types.nullOr lib.types.str;
-                default = null;
-              };
-              format = lib.mkOption {
-                description = "The name of the format in `homelab.alloy.logs.formats`.";
-                type = lib.types.str;
-              };
-              service = lib.mkOption {
-                description = "The `service_name` label, null for the pod's `app.kubernetes.io/name` or its container.";
-                type = lib.types.nullOr lib.types.str;
-                default = null;
-              };
-              program = lib.mkOption {
-                description = "The `program` label, null for the container's name or what the format extracts.";
-                type = lib.types.nullOr lib.types.str;
-                default = null;
-              };
-              fields = fieldsOption;
-              demote = demoteOption;
-              examples = examplesOption;
-            };
-          }
-        )
-      );
-      default = { };
-    };
-    journal = lib.mkOption {
-      description = ''
-        Programs in the journal (`SYSLOG_IDENTIFIER`, else the command) and the format of their messages. The others
-        get a generic format by the look of each message, and the level of their priority.
-      '';
-      type = lib.types.attrsOf (
-        lib.types.submodule (
-          { name, ... }:
-          {
-            options = {
-              program = lib.mkOption {
-                description = "The `SYSLOG_IDENTIFIER`, or the command where a program sets none.";
-                type = lib.types.str;
-                default = name;
-                defaultText = lib.literalExpression "name";
-              };
-              format = lib.mkOption {
-                description = "The name of the format in `homelab.alloy.logs.formats`.";
-                type = lib.types.str;
-              };
-              service = lib.mkOption {
-                description = "The `service_name` label, null for the unit without `.service`, or the program.";
-                type = lib.types.nullOr lib.types.str;
-                default = null;
-              };
-              fields = fieldsOption;
-              demote = demoteOption;
-              examples = examplesOption;
-            };
-          }
-        )
-      );
-      default = { };
     };
     pipeline = lib.mkOption {
       description = "The generated `loki.process` components, read-only: what `lib.logs.check` runs.";
@@ -1031,81 +594,6 @@ in
             ];
           }
         ];
-      };
-      formats = {
-        logfmt = {
-          firstline = goFirstline;
-          stages = logfmtStages null;
-          fields = {
-            kind = "logfmt";
-            source = null;
-          };
-        };
-        json = {
-          stages = jsonStages;
-          fields = {
-            kind = "json";
-            source = null;
-          };
-          # pino and bunyan
-          levels = {
-            debug = [
-              "10"
-              "20"
-            ];
-            info = [ "30" ];
-            warning = [ "40" ];
-            error = [
-              "50"
-              "60"
-            ];
-          };
-        };
-        # klog: I1118 15:56:56.403668       1 warnings.go:107] "message" key="value" ..., or an unquoted message
-        klog = {
-          firstline = goFirstline;
-          stages = klogStages;
-          fields = {
-            kind = "logfmt";
-            source = "kv";
-          };
-        };
-        # Go programs that log through klog (client-go) and logfmt both
-        go = {
-          firstline = goFirstline;
-          stages = logfmtStages null + klogStages + panicStages;
-          levels.error = [ "fatal error" ];
-          fields = {
-            kind = "logfmt";
-            source = null;
-          };
-        };
-        # Go's log package with a level word, as slog's default handler writes it: 2026/11/18 07:22:06 INFO message
-        golog.stages = ''
-          stage.regex {
-            expression = "^\\d{4}/\\d\\d/\\d\\d \\d\\d:\\d\\d:\\d\\d (?:\\[(?P<level>[A-Z]+)\\]|(?P<level2>[A-Z]+)) (?P<message>.*)$"
-          }
-          stage.template {
-            source   = "level"
-            template = "{{ with index . \"level\" }}{{ . }}{{ else }}{{ with index . \"level2\" }}{{ . }}{{ end }}{{ end }}"
-          }
-        '';
-        # NestJS' ConsoleLogger: [Nest] 14  - 11/18/2026, 5:05:09 PM   ERROR [Context] message, coloured, a stack after
-        nest = {
-          firstline = "^(?:\\x1b\\[[0-9;]*m)*\\[Nest\\] ";
-          decolorize = true;
-          stages = ''
-            stage.regex {
-              expression = "^\\[Nest\\] (?P<pid>\\d+)\\s+-\\s+\\S+ [\\d:]+ [AP]M\\s+(?P<level>[A-Z]+) \\[(?P<component>[^\\]]+)\\] (?s)(?P<message>.*)$"
-            }
-          '';
-        };
-        plain.stages = ''
-          stage.template {
-            source   = "message"
-            template = "{{ .Entry }}"
-          }
-        '';
       };
     };
   };

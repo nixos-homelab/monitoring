@@ -50,6 +50,10 @@ For the full list of module options, see [the documentation](https://nixos-homel
   Alloy ship the logs (see Logs below).
 - **alloy**: the [Grafana Alloy](https://grafana.com/docs/alloy/) agent, a DaemonSet that scrapes the metrics of
   `homelab.alloy.monitors` into Mimir and, with Loki on, ships the logs of the pods and the journal of its node.
+- **alloy-contract**, **loki-contract**, **mimir-contract**: the options of Alloy, Loki and Mimir that other modules
+  read and write, without the modules that run them. Each has `homelab.<name>.present`, read-only, true where that
+  module is on. The Alloy contract also holds the monitors, the node targets, the log sources and the generic log
+  formats.
 - **kube-state-metrics**: metrics about the cluster's objects (Deployments,
   pods, nodes, ...), Secrets excepted.
 - **node-exporter**: host-level metrics (CPU, memory, disk, network).

@@ -10,8 +10,11 @@ let
   cfg = config.homelab.mimir;
 in
 {
-  # Alloy writes to Mimir (allowEgress below)
-  imports = [ self.nixosModules.alloy ] ++ self.lib.importsApply [
+  imports = [
+    self.nixosModules.alloy
+    self.nixosModules.mimir-contract
+  ]
+  ++ self.lib.importsApply [
     ./metrics.nix
     ./logs.nix
   ];
@@ -26,9 +29,7 @@ in
   };
   config = lib.mkIf cfg.enable {
     homelab.cluster.images = builtins.attrValues images;
-    homelab.kubernetes.submodules.instances.alloy-dynamic = lib.mkIf config.homelab.alloy.enable {
-      config.submodules.instances.alloy.args.allowEgress = [ "mimir" ];
-    };
+    homelab.mimir.providedBy = [ "mimir" ];
     homelab.kubernetes.submodules.instances.mimir = {
       submodule = "workload";
       args = {

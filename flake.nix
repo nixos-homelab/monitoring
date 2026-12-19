@@ -85,12 +85,15 @@
           };
           nixosModules = {
             alloy = importApply ./nix/modules/alloy { inherit self inputs; };
+            alloy-contract = importApply ./nix/modules/alloy/contract.nix { inherit self inputs; };
             grafana = importApply ./nix/modules/grafana { inherit self inputs; };
             homepage = importApply ./nix/modules/homepage { inherit self inputs; };
             kube-state-metrics = importApply ./nix/modules/kube-state-metrics { inherit self inputs; };
             node-exporter = importApply ./nix/modules/node-exporter { inherit self inputs; };
             loki = importApply ./nix/modules/loki { inherit self inputs; };
+            loki-contract = importApply ./nix/modules/loki/contract.nix { inherit self inputs; };
             mimir = importApply ./nix/modules/mimir { inherit self inputs; };
+            mimir-contract = importApply ./nix/modules/mimir/contract.nix { inherit self inputs; };
             smartctl-exporter = importApply ./nix/modules/smartctl-exporter { inherit self inputs; };
             systemd-exporter = importApply ./nix/modules/systemd-exporter { inherit self inputs; };
             zfs-exporter = importApply ./nix/modules/zfs-exporter { inherit self inputs; };

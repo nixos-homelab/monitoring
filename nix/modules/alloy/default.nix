@@ -49,108 +49,21 @@ let
       ''
     ) cfg.nodeTargets
   );
-  monitor =
-    { name, config, ... }:
-    {
-      options = {
-        namespace = lib.mkOption {
-          description = "The namespace of the Service to scrape.";
-          type = lib.types.str;
-          default = name;
-          defaultText = lib.literalExpression "name";
-        };
-        selector = lib.mkOption {
-          description = "Labels of the Services to scrape.";
-          type = lib.types.attrsOf lib.types.str;
-          default."app.kubernetes.io/name" = name;
-          defaultText = lib.literalExpression ''{ "app.kubernetes.io/name" = name; }'';
-        };
-        port = lib.mkOption {
-          description = "The name of the Service port with the metrics.";
-          type = lib.types.str;
-          default = "metrics";
-        };
-        path = lib.mkOption {
-          description = "The path of the metrics, null for /metrics.";
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-        };
-        perNode = lib.mkOption {
-          description = "Whether the target is one per node, about the node (node-exporter, smartctl): `instance` is then the node's name instead of the pod's address.";
-          type = lib.types.bool;
-          default = false;
-        };
-        podPort = lib.mkOption {
-          description = ''
-            The metrics port of the pods behind the Service, as the container has it. Set, the monitor brings a policy
-            of its own, `<name>-metrics`, that lets Alloy reach the pods on this port alone, and `egress` defaults to
-            it: Alloy reaches no other port of the workload. Null for targets whose policies are made elsewhere (host
-            network, a static policy).
-          '';
-          type = lib.types.nullOr lib.types.port;
-          default = null;
-        };
-        manifest = lib.mkOption {
-          description = ''
-            The `homelab.kubernetes.submodules` instance (a `manifest`, `workload`, `deployment` or `daemonset`) the
-            `podPort` policy goes into, so it lands in the same manifest as the namespace it needs. Null for a manifest of
-            its own, `<name>-metrics-policy`, for targets without an instance (k3s's CoreDNS, objects written straight to
-            `services.k3s.manifests`); k3s then applies it on a later pass, once the namespace exists.
-          '';
-          type = lib.types.nullOr lib.types.str;
-          default = config.namespace;
-          defaultText = lib.literalExpression "namespace";
-        };
-        egress = lib.mkOption {
-          description = "The policy name whose `cluster.local/<egress>-egress: allow` label lets Alloy reach the target, null for none.";
-          type = lib.types.nullOr lib.types.str;
-          default = if config.podPort != null then "${name}-metrics" else name;
-          defaultText = lib.literalExpression ''if podPort != null then "''${name}-metrics" else name'';
-        };
-        endpoint = lib.mkOption {
-          description = "More of the ServiceMonitor endpoint (scheme, tlsConfig, interval, authorization, ...), merged over what the other options make.";
-          type = (pkgs.formats.json { }).type;
-          default = { };
-        };
-      };
-    };
 in
 {
   key = "${toString __curPos.file}#modules.nixos.alloy";
-  imports = self.lib.importsApply [ ./logs.nix ];
+  imports = [
+    self.nixosModules.alloy-contract
+    self.nixosModules.loki-contract
+    self.nixosModules.mimir-contract
+  ]
+  ++ self.lib.importsApply [ ./logs.nix ];
   options.homelab.alloy = {
     enable = lib.mkEnableOption "alloy";
     metrics.enable = lib.mkOption {
       description = "Whether Alloy scrapes its own metrics.";
       type = lib.types.bool;
       default = true;
-    };
-    nodeTargets = lib.mkOption {
-      description = ''
-        Exporters running on the hosts themselves (NixOS services, not pods), scraped by the Alloy of each node at its
-        node's address and this port, with `job` the name and `instance` and `node` the node's name. Alloy carries the
-        target's egress label, `cluster.local/<name>-egress: allow`, which the CNI module turns into egress to the
-        hosts on that port. Like the monitors, scraped exactly while Alloy is on.
-      '';
-      type = lib.types.attrsOf (
-        lib.types.submodule {
-          options.port = lib.mkOption {
-            description = "The port the exporter listens on, on every node.";
-            type = lib.types.port;
-          };
-        }
-      );
-      default = { };
-    };
-    monitors = lib.mkOption {
-      description = ''
-        What Alloy scrapes, a ServiceMonitor each. A module with metrics sets its own here (importing this module) and
-        gets scraped exactly when Alloy is on: no flag per monitor. Every target gets a `node` label, the node of the
-        pod behind it; the rest are the operator's (`namespace`, `service`, `pod`, `container`, `endpoint`, `job`,
-        `instance`), and a target's own labels of those names are kept as `exported_<name>`.
-      '';
-      type = lib.types.attrsOf (lib.types.submodule monitor);
-      default = { };
     };
   };
   config = lib.mkIf cfg.enable (
@@ -159,6 +72,7 @@ in
         # Its own metrics on the web port. A pod reaching its own address never leaves its network namespace; the egress
         # label is for the Alloy pods of other nodes
         homelab.alloy.monitors.alloy = lib.mkIf cfg.metrics.enable { port = "web"; };
+        homelab.alloy.providedBy = [ "alloy" ];
         homelab.cluster.images = builtins.attrValues images;
         homelab.cluster.manifests = {
           alloy-static.source = ./alloy.yaml;
@@ -303,6 +217,8 @@ in
                     "apiserver"
                     "kubelet"
                   ]
+                  ++ lib.optional config.homelab.loki.present "loki"
+                  ++ lib.optional config.homelab.mimir.present "mimir"
                   ++ lib.attrNames cfg.nodeTargets
                   ++ lib.filter (e: e != null) (lib.mapAttrsToList (_: m: m.egress) cfg.monitors);
                   ports.web = {

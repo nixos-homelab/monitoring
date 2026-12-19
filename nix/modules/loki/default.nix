@@ -11,8 +11,11 @@ let
 in
 {
   key = "${toString __curPos.file}#modules.nixos.loki";
-  # Alloy ships the logs to Loki (allowEgress below)
-  imports = [ self.nixosModules.alloy ] ++ self.lib.importsApply [
+  imports = [
+    self.nixosModules.alloy
+    self.nixosModules.loki-contract
+  ]
+  ++ self.lib.importsApply [
     ./metrics.nix
     ./logs.nix
   ];
@@ -32,9 +35,7 @@ in
   };
   config = lib.mkIf cfg.enable {
     homelab.cluster.images = builtins.attrValues images;
-    homelab.kubernetes.submodules.instances.alloy-dynamic = lib.mkIf config.homelab.alloy.enable {
-      config.submodules.instances.alloy.args.allowEgress = [ "loki" ];
-    };
+    homelab.loki.providedBy = [ "loki" ];
     homelab.alloy.logs.enable = lib.mkDefault true;
     homelab.loki.config = {
       auth_enabled = false;
