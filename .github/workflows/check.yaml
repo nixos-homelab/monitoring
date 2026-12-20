@@ -16,29 +16,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-    # The VM test under the NixOS test driver needs KVM. The mode systemd gives /dev/kvm upstream: a group won't do, as
-    # Nix drops the supplementary groups of sandboxed builds
-    - name: Enable KVM
-      run: |
-        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-        sudo udevadm control --reload-rules
-        sudo udevadm trigger --name-match=kvm
-    - name: Checkout
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-    - name: Install Nix
-      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-      with:
-        extra_nix_config: |
-          experimental-features = nix-command flakes
-          system-features = kvm nixos-test benchmark big-parallel
-    - name: Check the flake
-      run: nix flake check -L
-    # The VM tests, which a plain flake check leaves out
-    - name: Run the VM tests
-      run: |
-        nix eval --raw .#legacyPackages.x86_64-linux.nixosTests \
-          --apply 'tests: builtins.concatStringsSep "\n" (map (name: ".#nixosTests.${name}") (builtins.attrNames tests))' |
-          xargs nix build -L --no-link
+    uses: nixos-homelab/shared/.github/workflows/reusable-check.yaml@main
+    with:
+      vm-tests: true
+      timeout-minutes: 30
