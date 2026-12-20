@@ -94,7 +94,6 @@ in
             homelab.alloy.providedBy = [ "alloy" ];
             homelab.cluster.images = builtins.attrValues images;
             homelab.cluster.manifests = {
-              alloy-static.source = ./alloy.yaml;
               prometheus-crds.source = prometheusCrds;
             };
             # ServiceMonitor and the other prometheus-operator kinds, typed from the CRDs installed above
@@ -105,6 +104,10 @@ in
               submodule = "manifest";
               config = {
                 kubernetes.namespace = "alloy";
+                # In the manifest with the namespace, as `alloy-static` came before it (see cert-manager in homelab-shared)
+                kubernetes.api.resources = inputs.homelab-shared.lib.k8s.toResources (
+                  kubelib.fromYAML (builtins.readFile ./alloy.yaml)
+                );
                 kubernetes.resources = {
                   # Cluster-scoped: no namespace, which kubenix gives every object by default
                   namespaces.alloy.metadata.namespace = null;
@@ -288,7 +291,7 @@ in
                       minReadySeconds = 10;
                       template.metadata.annotations."kubectl.kubernetes.io/default-container" = "alloy";
                       template.spec = {
-                        # The ServiceAccount of alloy-static.yaml, which its ClusterRole is bound to
+                        # The ServiceAccount of alloy.yaml, which its ClusterRole is bound to
                         serviceAccountName = "alloy";
                         containers.config-reloader = {
                           image = images."quay.io/prometheus-operator/prometheus-config-reloader".ref;
