@@ -261,17 +261,17 @@
     {
       options.homelab.alloy = {
         providedBy = lib.mkOption {
-          description = "The modules that run Alloy on this host, each adding its name: what `present` is computed from.";
+          description = "Modules that run Alloy on this host, each adding its name where it is on";
           type = lib.types.listOf lib.types.str;
           default = [ ];
           internal = true;
         };
         present = lib.mkOption {
-          description = "Whether Alloy runs on this host, read-only: true where the Alloy module is on.";
+          description = "Whether Alloy runs on this host";
           type = lib.types.bool;
-          readOnly = true;
           default = cfg.providedBy != [ ];
           defaultText = lib.literalExpression "config.homelab.alloy.providedBy != [ ]";
+          readOnly = true;
         };
         nodeTargets = lib.mkOption {
           description = ''

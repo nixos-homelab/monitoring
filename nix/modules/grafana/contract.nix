@@ -19,17 +19,17 @@
     {
       options.homelab.grafana = {
         providedBy = lib.mkOption {
-          description = "The modules that run Grafana on this host, each adding its name: what `present` is computed from.";
+          description = "Modules that run Grafana on this host, each adding its name where it is on";
           type = lib.types.listOf lib.types.str;
           default = [ ];
           internal = true;
         };
         present = lib.mkOption {
-          description = "Whether Grafana runs on this host, read-only: true where the Grafana module is on.";
+          description = "Whether Grafana runs on this host";
           type = lib.types.bool;
-          readOnly = true;
           default = cfg.providedBy != [ ];
           defaultText = lib.literalExpression "config.homelab.grafana.providedBy != [ ]";
+          readOnly = true;
         };
         signals = lib.mkOption {
           description = ''

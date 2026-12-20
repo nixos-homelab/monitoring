@@ -6,21 +6,24 @@ in
 {
   homelab.features.loki-contract =
     { lib, config, ... }:
+    let
+      cfg = config.homelab.loki;
+    in
     {
       imports = [ alloy-contract ];
       options.homelab.loki = {
         providedBy = lib.mkOption {
-          description = "The modules that run Loki on this host, each adding its name: what `present` is computed from.";
+          description = "Modules that run Loki on this host, each adding its name where it is on";
           type = lib.types.listOf lib.types.str;
           default = [ ];
           internal = true;
         };
         present = lib.mkOption {
-          description = "Whether Loki runs on this host, read-only: true where the Loki module is on.";
+          description = "Whether Loki runs on this host";
           type = lib.types.bool;
-          readOnly = true;
-          default = config.homelab.loki.providedBy != [ ];
+          default = cfg.providedBy != [ ];
           defaultText = lib.literalExpression "config.homelab.loki.providedBy != [ ]";
+          readOnly = true;
         };
         grafana.enable = lib.mkOption {
           description = "Whether Grafana's boards show the logs in Loki: a Workload row, the journal on NAS health, every namespace on Cluster and a Home tile.";
