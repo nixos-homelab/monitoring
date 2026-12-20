@@ -44,6 +44,7 @@ in
         loki-contract
         mimir-contract
         inputs.homelab-development.nixosModules.mcp
+        inputs.homelab-shared.nixosModules.cluster
         inputs.homelab-shared.nixosModules.homepage-contract
         inputs.homelab-storage.nixosModules.postgresql-contract
       ];

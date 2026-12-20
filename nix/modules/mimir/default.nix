@@ -16,6 +16,7 @@ in
     in
     {
       imports = [
+        inputs.homelab-shared.nixosModules.cluster
         alloy-contract
         mimir-contract
       ];

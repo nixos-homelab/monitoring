@@ -21,15 +21,17 @@ For the full list of module options, see [the documentation](https://nixos-homel
 }
 ```
 
+A host sets what the [setup of shared](https://github.com/nixos-homelab/shared#setup) names and imports the features
+it runs, such as `inputs.homelab-monitoring.nixosModules.grafana`. Grafana needs one more import:
+
 ```nix
 { inputs, ... }:
 {
-  imports = [
-    inputs.homelab-monitoring.nixosModules.grafana
-    inputs.homelab-monitoring.nixosModules.mimir
-  ];
+  imports = [ inputs.homelab-storage.nixosModules.postgresql ];
 }
 ```
+
+- `homelab-storage.nixosModules.postgresql`: the PostgreSQL that Grafana stores data in.
 
 Importing a module turns its workload on; `homelab.<name>.enable = false` turns it off.
 
@@ -65,7 +67,9 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
 - **homepage**: the layout of the Monitoring section of homepage (`homelab.homepage.sections.Monitoring`), against the
   homepage contract of `homelab-shared`.
 
-The exporters import the contracts of Alloy and Grafana only, and all five run where Alloy is present: a host imports the modules of the providers it runs.
+kube-state-metrics, node-exporter and the three host exporters run where Alloy is present: a host imports the modules of
+the providers it runs. smartctl-, systemd- and zfs-exporter import the contracts of Alloy and Grafana only and deploy
+nothing without Alloy. kube-state-metrics and node-exporter import `cluster` of shared as well.
 
 ## Logs
 

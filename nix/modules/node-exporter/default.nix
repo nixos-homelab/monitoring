@@ -18,6 +18,7 @@ in
     in
     {
       imports = [
+        inputs.homelab-shared.nixosModules.cluster
         alloy-contract
         grafana-contract
       ];

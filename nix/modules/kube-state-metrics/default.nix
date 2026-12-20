@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, inputs, ... }:
 let
   inherit (config.homelab.features) alloy-contract grafana-contract;
 in
@@ -62,6 +62,7 @@ in
     in
     {
       imports = [
+        inputs.homelab-shared.nixosModules.cluster
         alloy-contract
         grafana-contract
       ];

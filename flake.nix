@@ -147,6 +147,23 @@
               deadnix --fail --no-lambda-pattern-names ${self}
               touch $out
             '';
+            # Each workload feature evaluates with k3s and the host modules of shared and of the README, and nothing else
+            checks.alone = inputs.homelab-shared.lib.checks.alone {
+              inherit pkgs inputs;
+              features = lib.getAttrs [
+                "alloy"
+                "grafana"
+                "kube-state-metrics"
+                "loki"
+                "mimir"
+                "node-exporter"
+                "smartctl-exporter"
+                "systemd-exporter"
+                "zfs-exporter"
+              ] self.nixosModules;
+              host = ./nix/host.nix;
+              readme = ./README.md;
+            };
             checks.manifests = manifests;
             # The workloads of this flake with the homepage contract and not its implementation, with Alloy off and the
             # rest on; storage's PostgreSQL, which Grafana asserts on, is in. The manifests as `manifests` checks them,
