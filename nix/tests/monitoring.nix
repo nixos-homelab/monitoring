@@ -6,22 +6,23 @@
 {
   features,
   shared,
+  hosts,
+  hostInputs,
   self,
   inputs,
   pkgs,
 }:
 pkgs.testers.runNixOSTest {
   name = "monitoring";
+  node.specialArgs.inputs = hostInputs;
   nodes.node =
     { lib, pkgs, ... }:
     {
       imports =
         shared
-        ++ [
-          inputs.homelab-storage.nixosModules.local-path
-          inputs.homelab-storage.nixosModules.postgresql
-        ]
+        ++ [ inputs.homelab-storage.nixosModules.local-path ]
         ++ features
+        ++ builtins.attrValues hosts
         ++ [ inputs.homelab-shared.lib.checks.fixture ];
       networking.hostName = lib.mkForce "node";
       homelab = {
@@ -35,7 +36,6 @@ pkgs.testers.runNixOSTest {
           runAsUser = 900;
           runAsGroup = 900;
         };
-        postgresql.enable = true;
         grafana = {
           # A board through every builder, as the home dashboard
           homeDashboard = "check";

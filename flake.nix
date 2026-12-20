@@ -104,14 +104,15 @@
           }:
           let
             shared = [ inputs.homelab-shared.nixosModules.k3s ];
+            # The host files of the README, by feature, and the inputs they import from
+            hosts.grafana = ./nix/hosts/grafana.nix;
+            hostInputs = inputs // {
+              homelab-monitoring = self;
+            };
             # Every module of this flake on, with the check dashboard as the home dashboard
             everything = {
-              imports = [
-                inputs.homelab-storage.nixosModules.postgresql
-                inputs.homelab-shared.nixosModules.homepage
-              ];
+              imports = [ inputs.homelab-shared.nixosModules.homepage ];
               homelab = {
-                postgresql.enable = true;
                 # A board through every builder, as the home dashboard
                 grafana.homeDashboard = "check";
                 grafana.dashboards.check.dashboard = import ./nix/checks/dashboard.nix {
@@ -122,20 +123,21 @@
                 grafana.alerting = import ./nix/checks/alerting.nix { inherit (self.lib) grafana; };
               };
             };
-            manifests = inputs.homelab-shared.lib.checks.manifests {
-              inherit pkgs;
-              modules = features ++ [ everything ];
-            };
-            # The same machine, for its dashboards
             machine = inputs.nixpkgs.lib.nixosSystem {
+              specialArgs.inputs = hostInputs;
               modules =
                 shared
                 ++ features
+                ++ lib.attrValues hosts
                 ++ [
                   inputs.homelab-shared.lib.checks.fixture
                   { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
                   everything
                 ];
+            };
+            manifests = inputs.homelab-shared.lib.checks.manifests {
+              inherit pkgs;
+              inherit (machine) config;
             };
           in
           {
@@ -152,9 +154,7 @@
             # Each workload feature evaluates with k3s and the host modules of shared and of the feature, and nothing else
             checks.alone = inputs.homelab-shared.lib.checks.alone {
               inherit pkgs;
-              inputs = inputs // {
-                homelab-monitoring = self;
-              };
+              inputs = hostInputs;
               features = lib.getAttrs [
                 "alloy"
                 "grafana"
@@ -166,23 +166,15 @@
                 "systemd-exporter"
                 "zfs-exporter"
               ] self.nixosModules;
-              hosts.grafana = ./nix/hosts/grafana.nix;
+              inherit hosts;
               readme = ./README.md;
             };
             checks.manifests = manifests;
-            # The workloads of this flake without homepage and with Alloy off, the rest on; storage's PostgreSQL, which
-            # Grafana asserts on, is in
+            # The workloads of this flake and its host files without homepage and with Alloy off
             checks.without-providers = self.lib.providers.check {
               inherit pkgs;
-              modules = features ++ [
-                inputs.homelab-storage.nixosModules.postgresql
-                {
-                  homelab = {
-                    postgresql.enable = true;
-                    alloy.enable = false;
-                  };
-                }
-              ];
+              inputs = hostInputs;
+              modules = features ++ lib.attrValues hosts ++ [ { homelab.alloy.enable = false; } ];
               providers = [
                 "alloy"
                 "homepage"
@@ -235,6 +227,8 @@
                 inherit
                   features
                   shared
+                  hosts
+                  hostInputs
                   self
                   inputs
                   pkgs

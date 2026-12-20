@@ -5,6 +5,9 @@
   inputs,
   lib,
 }:
+let
+  inherit (inputs) nixpkgs homelab-shared;
+in
 {
   # In another homelab repo: `check { inherit pkgs; modules = lib.attrValues self.nixosModules; }`. The machine has
   # shared's fixture and k3s, and of this flake Alloy and Grafana
@@ -12,14 +15,18 @@
     {
       pkgs,
       modules ? [ ],
+      # The `inputs` of the modules, which host files import from: those of the caller, with its own flake under its
+      # input name (`inputs // { homelab-media = self; }`)
+      inputs ? { },
       # A whole machine's NixOS configuration in place of the modules
       config ?
-        (inputs.nixpkgs.lib.nixosSystem {
+        (nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
           modules = [
-            inputs.homelab-shared.nixosModules.k3s
+            homelab-shared.nixosModules.k3s
             self.nixosModules.alloy
             self.nixosModules.grafana
-            inputs.homelab-shared.lib.checks.fixture
+            homelab-shared.lib.checks.fixture
             { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
           ]
           ++ modules;

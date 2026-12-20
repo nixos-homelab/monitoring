@@ -115,6 +115,17 @@ checks.logs = inputs.homelab-monitoring.lib.logs.check {
 };
 ```
 
+The host files of a repo go into `modules` too, with `inputs` for them to import from, the flake inputs of the repo
+and the repo under its own input name. `lib.alerts.check` and `lib.providers.check` take the same arguments:
+
+```nix
+checks.logs = inputs.homelab-monitoring.lib.logs.check {
+  inherit pkgs;
+  inputs = inputs // { homelab-media = self; };
+  modules = features ++ [ ./nix/hosts/plex.nix ];
+};
+```
+
 ## Dashboards
 
 `lib.grafana` builds dashboards in Grafana's v2 resource format, with the

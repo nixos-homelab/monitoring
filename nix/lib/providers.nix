@@ -6,6 +6,9 @@
   inputs,
   lib,
 }:
+let
+  inherit (inputs) nixpkgs homelab-shared;
+in
 {
   # In another homelab repo: `check { inherit pkgs; modules = lib.attrValues self.nixosModules; }`. The machine has
   # shared's fixture and k3s, and the contracts of `providers`, homepage's from shared
@@ -13,6 +16,9 @@
     {
       pkgs,
       modules ? [ ],
+      # The `inputs` of the modules, which host files import from: those of the caller, with its own flake under its
+      # input name (`inputs // { homelab-media = self; }`)
+      inputs ? { },
       # Contracts of which the machine has no implementation
       providers ? [
         "alloy"
@@ -23,16 +29,17 @@
       ],
       # A whole machine's NixOS configuration in place of the modules
       config ?
-        (inputs.nixpkgs.lib.nixosSystem {
+        (nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
           modules = [
-            inputs.homelab-shared.nixosModules.k3s
-            inputs.homelab-shared.lib.checks.fixture
+            homelab-shared.nixosModules.k3s
+            homelab-shared.lib.checks.fixture
             { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
           ]
           ++ map (
             p:
             if p == "homepage" then
-              inputs.homelab-shared.nixosModules.homepage-contract
+              homelab-shared.nixosModules.homepage-contract
             else
               self.nixosModules."${p}-contract"
           ) providers
@@ -51,7 +58,7 @@
     pkgs.runCommand "check-${name}"
       {
         nativeBuildInputs = [ pkgs.yq-go ];
-        manifests = inputs.homelab-shared.lib.checks.manifests {
+        manifests = homelab-shared.lib.checks.manifests {
           inherit pkgs config;
           name = "${name}-manifests";
         };
