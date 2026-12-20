@@ -1,4 +1,4 @@
-# What modules read of Loki without running it: whether it runs on the host, and whether Grafana shows its logs
+# What modules read of Loki without running it: whether it runs on the host, and whether Grafana queries its logs
 { config, ... }:
 let
   inherit (config.homelab.features) alloy-contract;
@@ -26,7 +26,7 @@ in
           readOnly = true;
         };
         grafana.enable = lib.mkOption {
-          description = "Whether Grafana's boards show the logs in Loki: a Workload row, the journal on NAS health, every namespace on Cluster and a Home tile.";
+          description = "Whether Grafana queries the logs in Loki: a Workload row, the journal on NAS health, every namespace on Cluster and a Home tile on the boards, and the alert rules on kernel errors, OOM kills and ZED events.";
           type = lib.types.bool;
           default =
             config.homelab.loki.present && config.homelab.alloy.present && config.homelab.alloy.logs.enable;

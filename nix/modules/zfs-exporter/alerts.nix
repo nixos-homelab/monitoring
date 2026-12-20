@@ -81,7 +81,7 @@
             dashboardUid = "nas";
           };
         }
-        // lib.optionalAttrs config.homelab.loki.present {
+        // lib.optionalAttrs config.homelab.loki.grafana.enable {
           data-errors = event {
             title = "ZFS data errors";
             query = zevents "data" "";

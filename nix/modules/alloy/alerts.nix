@@ -25,7 +25,7 @@
             summary = "Alloy can't scrape {{ $labels.job }} at {{ $labels.instance }}";
           };
         }
-        // lib.optionalAttrs (cfg.logs.enable && config.homelab.loki.present) {
+        // lib.optionalAttrs config.homelab.loki.grafana.enable {
           kernel-io-errors = g.alert {
             title = "Kernel I/O errors";
             datasource = "loki";
