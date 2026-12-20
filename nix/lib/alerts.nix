@@ -1,11 +1,29 @@
 # lib.alerts.check: the PromQL of a configuration's alert rules (config.homelab.grafana.alerting.groups), through
 # promtool, as Prometheus rules of the same expressions and `for`. The LogQL ones go through lib.logs.queries
-{ self, lib }:
 {
+  self,
+  inputs,
+  lib,
+}:
+{
+  # In another homelab repo: `check { inherit pkgs; modules = lib.attrValues self.nixosModules; }`. The machine has
+  # shared's fixture and k3s, and of this flake Alloy and Grafana
   check =
     {
       pkgs,
-      config,
+      modules ? [ ],
+      # A whole machine's NixOS configuration in place of the modules
+      config ?
+        (inputs.nixpkgs.lib.nixosSystem {
+          modules = [
+            inputs.homelab-shared.nixosModules.k3s
+            self.nixosModules.alloy
+            self.nixosModules.grafana
+            inputs.homelab-shared.lib.checks.fixture
+            { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
+          ]
+          ++ modules;
+        }).config,
       name ? "promql",
     }:
     let

@@ -271,5 +271,6 @@ Mimir as a second state history backend: Grafana writes each alert instance that
 Grafana provisions alerting from files at start only and deletes nothing that drops out of them, so an init
 container in its pod compares what this configuration provisions with what Grafana's database says was provisioned
 from files before, and has Grafana delete the difference. Only what carries the module's `hl-` prefix: rules made in
-the UI stay. A change to the alerting restarts Grafana. `lib.alerts.check` runs a configuration's PromQL through
-promtool, and `lib.logs.queries` its LogQL through the pinned Loki.
+the UI stay. A change to the alerting restarts Grafana. `lib.alerts.check` runs the PromQL of the alert rules through
+promtool, called as `lib.logs.check` is, on a machine with Alloy and Grafana of this repo; `lib.logs.queries` runs
+their LogQL through the pinned Loki.

@@ -88,7 +88,7 @@
             # Dashboard builders for homelab.grafana.dashboards
             grafana = import ./nix/lib/grafana.nix { inherit lib; };
             # The PromQL of the alert rules through promtool
-            alerts = import ./nix/lib/alerts.nix { inherit self lib; };
+            alerts = import ./nix/lib/alerts.nix { inherit self inputs lib; };
             # The workloads of a configuration without the implementations of contracts
             providers = import ./nix/lib/providers.nix { inherit self inputs lib; };
             # Screenshots of dashboards on generated samples, for working on their layout
