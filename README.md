@@ -75,6 +75,17 @@ kube-state-metrics, node-exporter and the three host exporters run where Alloy i
 the providers it runs. smartctl-, systemd- and zfs-exporter import the contracts of Alloy and Grafana only and deploy
 nothing without Alloy. kube-state-metrics and node-exporter import `cluster` of shared as well.
 
+`lib.providers.check` evaluates the modules of a repo with the contracts of Alloy, Grafana, homepage, Loki and Mimir
+and none of their implementations (`providers` names others). It fails where one of them is present, where a host
+exporter is set up for Alloy, or where anything Alloy would scrape is deployed, the cert-manager release aside:
+
+```nix
+checks.without-providers = inputs.homelab-monitoring.lib.providers.check {
+  inherit pkgs;
+  modules = features;
+};
+```
+
 ## Logs
 
 Alloy tails the containers of the pods on its node through the API server and the journal of the node through a

@@ -89,6 +89,8 @@
             grafana = import ./nix/lib/grafana.nix { inherit lib; };
             # The PromQL of the alert rules through promtool
             alerts = import ./nix/lib/alerts.nix { inherit self lib; };
+            # The workloads of a configuration without the implementations of contracts
+            providers = import ./nix/lib/providers.nix { inherit self inputs lib; };
             # Screenshots of dashboards on generated samples, for working on their layout
             screenshots = import ./nix/lib/screenshots { inherit self inputs lib; };
           };
@@ -168,63 +170,24 @@
               readme = ./README.md;
             };
             checks.manifests = manifests;
-            # The workloads of this flake with the homepage contract and not its implementation, with Alloy off and the
-            # rest on; storage's PostgreSQL, which Grafana asserts on, is in. The manifests as `manifests` checks them,
-            # neither homepage nor Alloy present, no host exporter, nothing deployed for Alloy to scrape
-            checks.without-providers =
-              let
-                providers = [
-                  "alloy"
-                  "homepage"
-                ];
-                inherit
-                  (inputs.nixpkgs.lib.nixosSystem {
-                    modules =
-                      shared
-                      ++ features
-                      ++ [ inputs.homelab-storage.nixosModules.postgresql ]
-                      ++ [
-                        inputs.homelab-shared.nixosModules.homepage-contract
-                        inputs.homelab-shared.lib.checks.fixture
-                        { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
-                        {
-                          homelab = {
-                            postgresql.enable = true;
-                            alloy.enable = false;
-                          };
-                        }
-                      ];
-                  })
-                  config
-                  ;
-                present = lib.filter (p: config.homelab.${p}.present) providers;
-                nodeTargets = self.lib.entries.enabled config.homelab.alloy.nodeTargets;
-              in
-              assert lib.assertMsg (present == [ ]) "Present without an implementation: ${toString present}";
-              assert lib.assertMsg (
-                nodeTargets == { }
-              ) "Host exporters without Alloy: ${toString (lib.attrNames nodeTargets)}";
-              pkgs.runCommand "without-providers"
+            # The workloads of this flake without homepage and with Alloy off, the rest on; storage's PostgreSQL, which
+            # Grafana asserts on, is in
+            checks.without-providers = self.lib.providers.check {
+              inherit pkgs;
+              modules = features ++ [
+                inputs.homelab-storage.nixosModules.postgresql
                 {
-                  nativeBuildInputs = [ pkgs.yq-go ];
-                  manifests = inputs.homelab-shared.lib.checks.manifests {
-                    inherit pkgs config;
-                    name = "without-providers";
+                  homelab = {
+                    postgresql.enable = true;
+                    alloy.enable = false;
                   };
                 }
-                ''
-                  scraped=$(yq e -N '(.items[]? // .)
-                    | select(.kind == "ServiceMonitor" or .kind == "PodMonitor"
-                      or (.kind == "Service" and ([.spec.ports[]? | select(.name // "" | test("metrics"))] | length > 0))
-                      or ([.. | select(tag == "!!map") | select(has("image") and (.name | tag == "!!str"))
-                        | select(.name | test("exporter"))] | length > 0))
-                    | (.metadata.namespace // "") + "/" + .kind + "/" + .metadata.name' ${config.homelab.cluster.payload}/*.yaml)
-                  if [[ -n $scraped ]]; then
-                    printf "Deployed for Alloy to scrape:\n%s\n" "$scraped" >&2
-                    exit 1
-                  fi
-                  touch $out
-                '';
+              ];
+              providers = [
+                "alloy"
+                "homepage"
+              ];
+            };
             # The parsers of this flake's sources on their examples, through the pinned Alloy and Loki
             checks.logs = self.lib.logs.check {
               inherit pkgs;
