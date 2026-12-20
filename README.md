@@ -22,12 +22,16 @@ For the full list of module options, see [the documentation](https://nixos-homel
 ```
 
 A host sets what the [setup of shared](https://github.com/nixos-homelab/shared#setup) names and imports the features
-it runs, such as `inputs.homelab-monitoring.nixosModules.grafana`. Grafana needs one more import:
+it runs, such as `inputs.homelab-monitoring.nixosModules.mimir`. A host that runs grafana adds the PostgreSQL it stores
+data in:
 
 ```nix
 { inputs, ... }:
 {
-  imports = [ inputs.homelab-storage.nixosModules.postgresql ];
+  imports = [
+    inputs.homelab-monitoring.nixosModules.grafana
+    inputs.homelab-storage.nixosModules.postgresql
+  ];
 }
 ```
 
