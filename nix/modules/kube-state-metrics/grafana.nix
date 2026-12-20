@@ -197,14 +197,6 @@
             Failed = "red";
             Unknown = "purple";
           };
-      panel = order: w: h: panel: {
-        inherit
-          order
-          w
-          h
-          panel
-          ;
-      };
     in
     {
       config = lib.mkIf (config.homelab.kube-state-metrics.enable && config.homelab.alloy.present) {
@@ -240,7 +232,7 @@
           title = "Services";
           description = "Every workload and metrics endpoint, available or not, over time; a row opens its workload";
           panels = {
-            available = panel 10 6 4 (
+            available = g.at 10 6 4 (
               g.ratio {
                 title = "Workloads available";
                 description = "Namespaces whose Deployments, DaemonSets and StatefulSets have all their replicas available, of all of them";
@@ -248,7 +240,7 @@
                 all = "count(${available ""})";
               }
             );
-            availability = panel 110 12 14 (
+            availability = g.at 110 12 14 (
               g.statusHistory {
                 title = "Workload availability";
                 description = "Each namespace's least available Deployment, DaemonSet or StatefulSet, over time: green with every replica available, orange with some, red with under half. Click a row for its workload";
@@ -265,7 +257,7 @@
           title = "Cluster";
           description = "The cluster: nodes, pods, workloads, resources, certificates, DNS, network policy";
           panels = {
-            nodes = panel 10 3 4 (
+            nodes = g.at 10 3 4 (
               g.ratio {
                 title = "Nodes ready";
                 description = "Nodes whose Ready condition is true, of all of them";
@@ -274,7 +266,7 @@
                 crit = 0.99;
               }
             );
-            pods = panel 11 3 4 (
+            pods = g.at 11 3 4 (
               g.ratio (
                 {
                   title = "Pods healthy";
@@ -283,7 +275,7 @@
                 // healthyPods ""
               )
             );
-            available = panel 12 3 4 (
+            available = g.at 12 3 4 (
               g.ratio {
                 title = "Workloads";
                 description = "Namespaces whose Deployments, DaemonSets and StatefulSets have all their replicas available, of all of them; Services has each over time";
@@ -292,7 +284,7 @@
                 links = toServices;
               }
             );
-            restarts = panel 13 3 4 (
+            restarts = g.at 13 3 4 (
               g.stat {
                 title = "Restarts";
                 description = "Container restarts in the hour before; orange from 3, red from 10. The bars below say where";
@@ -303,7 +295,7 @@
                 ];
               }
             );
-            waiting = panel 14 3 4 (
+            waiting = g.at 14 3 4 (
               g.stat {
                 title = "Waiting";
                 description = "Containers waiting to run (crash-looping, pulling, creating); orange from 1, red from 3. The table below says why";
@@ -312,7 +304,7 @@
                 queries = [ (g.prom "count(kube_pod_container_status_waiting_reason == 1) or vector(0)" { }) ];
               }
             );
-            jobs-failed = panel 15 3 4 (
+            jobs-failed = g.at 15 3 4 (
               g.stat {
                 title = "Failed Jobs";
                 description = "Jobs kept in the failed state; one stays until a newer run of its CronJob fails and replaces it, or someone deletes it. The Jobs table says which";
@@ -321,7 +313,7 @@
                 queries = [ (g.prom ''count(kube_job_failed{condition="true"} == 1) or vector(0)'' { }) ];
               }
             );
-            phases = panel 110 8 8 (
+            phases = g.at 110 8 8 (
               g.timeseries {
                 title = "Pods by phase";
                 description = "Pods in each phase, stacked: running ones blue, finished (Jobs) grey, pending orange, failed red";
@@ -335,10 +327,10 @@
                 queries = [ (g.prom "sum by (phase) (kube_pod_status_phase) > 0" { legend = "{{phase}}"; }) ];
               }
             );
-            restarts-by-namespace = panel 111 8 8 (restartsOverTime "namespace" "");
-            not-running = panel 112 8 8 (notRunning "");
-            replicas = panel 120 8 8 (replicas "");
-            jobs = panel 121 8 8 (
+            restarts-by-namespace = g.at 111 8 8 (restartsOverTime "namespace" "");
+            not-running = g.at 112 8 8 (notRunning "");
+            replicas = g.at 120 8 8 (replicas "");
+            jobs = g.at 121 8 8 (
               g.table {
                 title = "Jobs";
                 description = "Each Job kept, by outcome: failed ones first";
@@ -392,7 +384,7 @@
                 ];
               }
             );
-            cronjobs = panel 122 8 8 (
+            cronjobs = g.at 122 8 8 (
               g.table {
                 title = "CronJobs";
                 description = "When each last ran and last succeeded: a last success older than the last run is a run that failed";

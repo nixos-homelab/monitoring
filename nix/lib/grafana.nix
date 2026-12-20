@@ -1053,6 +1053,59 @@ in
     }
   ];
 
+  # A time series' second series on the right axis, dashed, in its own unit, without the bands of the panel's levels:
+  # the override of the series `series` names, or a field matcher ({ id = "byRegexp"; options = ".* rpm$"; }).
+  # `fillOpacity` null leaves the series the panel's fill
+  rightAxis =
+    series:
+    {
+      unit,
+      decimals ? null,
+      fillOpacity ? 0,
+    }:
+    {
+      matcher =
+        if builtins.isString series then
+          {
+            id = "byName";
+            options = series;
+          }
+        else
+          series;
+      properties = lib.filter (p: p.value != null) [
+        {
+          id = "unit";
+          value = unit;
+        }
+        {
+          id = "decimals";
+          value = decimals;
+        }
+        {
+          id = "custom.axisPlacement";
+          value = "right";
+        }
+        {
+          id = "custom.thresholdsStyle";
+          value.mode = "off";
+        }
+        {
+          id = "custom.lineStyle";
+          value = {
+            fill = "dash";
+            dash = [
+              8
+              6
+            ];
+          };
+        }
+        {
+          id = "custom.fillOpacity";
+          value = fillOpacity;
+        }
+      ];
+    };
+
   # "17/18": how many of a set are good, as a fraction, coloured by the share that is. `good` and `all` are PromQL
   # giving one series each (sum(...), count(...)); count_values turns their numbers into the labels the legend shows
   ratio =
@@ -1115,6 +1168,16 @@ in
         graphMode = "none";
       };
     };
+
+  # A panel of `homelab.grafana.overviews.<name>.panels` with its place: `order`, its width `w` and height `h`
+  at = order: w: h: panel: {
+    inherit
+      order
+      w
+      h
+      panel
+      ;
+  };
 
   # Panels packed onto Grafana's 24-column grid in order, each where it sits highest, leftmost on a tie, as
   # Grafana itself compacts a dashboard: [ { panel; w; h; } ]

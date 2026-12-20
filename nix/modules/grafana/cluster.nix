@@ -34,14 +34,6 @@
         warn = 0.8;
         crit = 0.95;
       };
-      panel = order: w: h: panel: {
-        inherit
-          order
-          w
-          h
-          panel
-          ;
-      };
     in
     {
       config = lib.mkIf (config.homelab.grafana.enable && config.homelab.alloy.present) {
@@ -155,7 +147,7 @@
           title = "Cluster";
           description = "The cluster: nodes, pods, workloads, resources, certificates, DNS, network policy";
           panels = {
-            cpu-used = panel 16 3 4 (
+            cpu-used = g.at 16 3 4 (
               g.stat (
                 {
                   title = "CPU";
@@ -177,7 +169,7 @@
                 )
               )
             );
-            memory-used = panel 17 3 4 (
+            memory-used = g.at 17 3 4 (
               g.stat (
                 {
                   title = "Memory";
@@ -201,7 +193,7 @@
                 )
               )
             );
-            cpu-by-namespace = panel 200 12 9 (
+            cpu-by-namespace = g.at 200 12 9 (
               g.timeseries {
                 title = "CPU by namespace";
                 description = "The cores each namespace's containers use, stacked; hover for every namespace at that moment";
@@ -215,7 +207,7 @@
                 queries = [ (g.prom "sum by (namespace) (${cpu})" { legend = "{{namespace}}"; }) ];
               }
             );
-            memory-by-namespace = panel 201 12 9 (
+            memory-by-namespace = g.at 201 12 9 (
               g.timeseries {
                 title = "Memory by namespace";
                 description = "Each namespace's containers' working set (the memory they can't give back), stacked";

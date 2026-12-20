@@ -148,7 +148,10 @@ Builders: `dashboard`; layouts `grid`, `autoGrid`, `rows`/`row`,
 `tabs`/`tab`; panels `timeseries`, `stat`, `gauge`, `bargauge`, `table`,
 `stateTimeline`, `text`, or `panel "<plugin>"` for any other; `prom` for a
 query, `queryVariable`, `link`, and `whenVariable` to show a row, tab or
-item only for a variable's value. A dashboard can also be a JSON file
+item only for a variable's value. `at order w h panel` places a panel on an
+overview (`homelab.grafana.overviews.<name>.panels`), and `rightAxis` puts a
+second series of a time series on the right axis, dashed:
+`overrides = [ (rightAxis "queued jobs" { unit = "short"; }) ];`. A dashboard can also be a JSON file
 (`dashboards.<name>.dashboard = ./board.json;`).
 
 ### Screenshots

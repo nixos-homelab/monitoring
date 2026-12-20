@@ -39,14 +39,6 @@
           };
         }
       ];
-      panel = order: w: h: panel: {
-        inherit
-          order
-          w
-          h
-          panel
-          ;
-      };
     in
     {
       config = lib.mkIf (config.homelab.smartctl-exporter.enable && config.homelab.alloy.present) {
@@ -123,7 +115,7 @@
           title = "NAS health";
           variables.node = g.nodeVariable;
           panels = {
-            disks-ok = panel 23 3 4 (
+            disks-ok = g.at 23 3 4 (
               g.ratio {
                 title = "Disks OK";
                 description = "Disks whose own SMART verdict is OK, of all of them; any disk failing is red";
@@ -132,7 +124,7 @@
                 crit = 0.99;
               }
             );
-            hottest-disk = panel 24 3 4 (
+            hottest-disk = g.at 24 3 4 (
               g.stat {
                 title = "Hottest disk";
                 description = "The hottest disk that's awake; drives last longest under 50 °C (orange), and throttle or fail past 60 °C (red)";
@@ -141,7 +133,7 @@
                 queries = [ (g.prom ''max(smartctl_device_temperature{${n}, temperature_type="current"})'' { }) ];
               }
             );
-            reallocated = panel 25 3 4 (
+            reallocated = g.at 25 3 4 (
               g.stat {
                 title = "Bad sectors";
                 description = "Sectors every disk together has reallocated or can't read (pending): a disk moves a sector it can't trust to a spare. Orange from 1, red from 50; the table says which disk";
@@ -155,7 +147,7 @@
                 ];
               }
             );
-            asleep = panel 26 3 4 (
+            asleep = g.at 26 3 4 (
               g.stat {
                 title = "Asleep";
                 description = "Disks spun down at the last reading, of all of them: the exporter doesn't wake them, so they have no temperature until they spin up";
@@ -168,7 +160,7 @@
                 ];
               }
             );
-            disks = panel 310 16 13 (
+            disks = g.at 310 16 13 (
               g.table {
                 title = "Disks";
                 description = "Each disk, as smartctl last read it: the disk's own verdict, its temperature (blank: asleep), how long it has been powered, and its reallocated and pending sectors. Click a header to sort";
@@ -260,7 +252,7 @@
                 ];
               }
             );
-            disk-temperatures = panel 311 8 8 (
+            disk-temperatures = g.at 311 8 8 (
               g.timeseries {
                 title = "Disk temperatures";
                 description = "Each disk that's awake; a gap is a disk spun down. The bands start where drives wear faster (50 °C) and where they throttle or fail (60 °C)";

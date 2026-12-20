@@ -62,14 +62,6 @@
           url = "/d/nas/nas?\${__url_time_range}";
         }
       ];
-      panel = order: w: h: panel: {
-        inherit
-          order
-          w
-          h
-          panel
-          ;
-      };
     in
     {
       config = lib.mkIf (config.homelab.zfs-exporter.enable && config.homelab.alloy.present) {
@@ -110,7 +102,7 @@
             text = "zfs_pool_health is now {{value}}: 0 ONLINE, 1 DEGRADED, 2 and up broken";
           };
           panels = {
-            pools-online = panel 20 3 4 (
+            pools-online = g.at 20 3 4 (
               g.ratio {
                 title = "Pools online";
                 description = "Pools whose health is ONLINE, of all of them; DEGRADED (a disk missing, still serving) is orange, the rest red";
@@ -118,7 +110,7 @@
                 all = "count(zfs_pool_health{${n}})";
               }
             );
-            fullest = panel 21 3 4 (
+            fullest = g.at 21 3 4 (
               g.stat {
                 title = "Fullest pool";
                 description = "The fullest pool's allocated share; ZFS slows down past 80 % (orange) and is in trouble past 90 % (red)";
@@ -127,7 +119,7 @@
                 queries = [ (g.prom "max(zfs_pool_allocated_bytes{${n}} / zfs_pool_size_bytes{${n}})" { }) ];
               }
             );
-            full-in = panel 22 3 4 (
+            full-in = g.at 22 3 4 (
               g.stat {
                 title = "Full in";
                 description = "How long until the first pool is full, at the rate it grew over the last day. Blank while no pool grows; orange under 30 days, red under 7";
@@ -138,7 +130,7 @@
                 queries = [ (g.prom (fullIn "{${n}}") { }) ];
               }
             );
-            pools = panel 210 12 5 (
+            pools = g.at 210 12 5 (
               g.table {
                 title = "Pools";
                 description = "Each pool: its health, how full it is, its size, what's free, and how fragmented its free space is (high fragmentation slows writes)";
@@ -190,7 +182,7 @@
                 ];
               }
             );
-            fill = panel 211 12 5 (
+            fill = g.at 211 12 5 (
               g.timeseries {
                 title = "Pool fill";
                 description = "Each pool's allocated share over time; the bands are where ZFS slows down (80 %) and gets into trouble (90 %)";
@@ -204,7 +196,7 @@
                 ];
               }
             );
-            datasets = panel 212 8 13 (
+            datasets = g.at 212 8 13 (
               g.bargauge {
                 title = "Biggest datasets";
                 description = "The ten filesystems using the most space, snapshots and children included";

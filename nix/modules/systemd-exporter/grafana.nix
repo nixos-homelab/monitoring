@@ -15,14 +15,6 @@
         warn = 1;
         crit = 3;
       };
-      panel = order: w: h: panel: {
-        inherit
-          order
-          w
-          h
-          panel
-          ;
-      };
     in
     {
       config = lib.mkIf (config.homelab.systemd-exporter.enable && config.homelab.alloy.present) {
@@ -45,7 +37,7 @@
             text = "systemd put the unit in the failed state";
           };
           panels = {
-            failed-units = panel 27 3 4 (
+            failed-units = g.at 27 3 4 (
               g.stat {
                 title = "Failed units";
                 description = "The host's systemd units in the failed state: one is orange, three or more red. The table below names them";
@@ -54,7 +46,7 @@
                 queries = [ (g.prom ''sum(systemd_unit_state{${n}, state="failed"}) or vector(0)'' { }) ];
               }
             );
-            failed-list = panel 410 8 8 (
+            failed-list = g.at 410 8 8 (
               g.table {
                 title = "Failed units";
                 description = "Each unit systemd has in the failed state, and when it last stopped being active; `systemctl status` on the host says why";
@@ -87,7 +79,7 @@
                 overrides = [ (g.column "failed" { unit = "dateTimeFromNow"; }) ];
               }
             );
-            timers = panel 411 8 8 (
+            timers = g.at 411 8 8 (
               g.table {
                 title = "Timers";
                 description = "When each timer last fired, latest first";

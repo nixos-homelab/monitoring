@@ -66,14 +66,6 @@
           crit = 0.9;
         };
       };
-      panel = order: w: h: panel: {
-        inherit
-          order
-          w
-          h
-          panel
-          ;
-      };
     in
     {
       config = lib.mkIf (config.homelab.node-exporter.enable && config.homelab.alloy.present) {
@@ -161,7 +153,7 @@
           };
           annotations.deploys = deploys n;
           panels = {
-            cpu = panel 10 3 4 (
+            cpu = g.at 10 3 4 (
               g.stat {
                 title = "CPU";
                 description = "The share of CPU time not idle, every core together; orange from 80 %, red from 95 %";
@@ -170,7 +162,7 @@
                 queries = [ (g.prom (cpuBusy "${n}, ") { }) ];
               }
             );
-            memory = panel 11 3 4 (
+            memory = g.at 11 3 4 (
               g.stat {
                 title = "Memory";
                 description = "Memory in use, without the page cache and the ZFS ARC, which give memory back when it's needed; orange from 85 %, red from 95 %";
@@ -179,7 +171,7 @@
                 queries = [ (g.prom (memoryUsed "{${n}}") { }) ];
               }
             );
-            load = panel 12 3 4 (
+            load = g.at 12 3 4 (
               g.stat {
                 title = "Load per core";
                 description = "The 5-minute load average over the number of cores: 1 is every core busy with one more waiting; orange from 1, red from 2";
@@ -190,7 +182,7 @@
                 ];
               }
             );
-            temperature = panel 13 3 4 (
+            temperature = g.at 13 3 4 (
               g.stat {
                 title = "Hottest";
                 description = "The hottest of the host's sensors (CPU, chipset, NVMe); the graph below has each, with the fans. Orange from 70 °C, red from 85 °C";
@@ -199,7 +191,7 @@
                 queries = [ (g.prom "max(node_hwmon_temp_celsius{${n}})" { }) ];
               }
             );
-            oom = panel 14 3 4 (
+            oom = g.at 14 3 4 (
               g.stat {
                 title = "OOM kills";
                 description = "Processes the kernel killed for want of memory in the hour before; a pod's container shows as OOMKilled on its workload. Orange from 1, red from 5";
@@ -211,7 +203,7 @@
                 queries = [ (g.prom "increase(node_vmstat_oom_kill{${n}}[1h])" { }) ];
               }
             );
-            clock = panel 15 3 4 (
+            clock = g.at 15 3 4 (
               g.stat {
                 title = "Clock offset";
                 description = "How far the system clock is off from its time sources, as the kernel's NTP discipline reports it. TLS, Kerberos and TOTP mind; orange from 50 ms, red from 500 ms";
@@ -223,7 +215,7 @@
                 queries = [ (g.prom "abs(node_timex_offset_seconds{${n}})" { }) ];
               }
             );
-            conntrack = panel 16 3 4 (
+            conntrack = g.at 16 3 4 (
               g.stat {
                 title = "Conntrack";
                 description = "Tracked connections against the kernel's limit: when it's full, new connections are dropped. Orange from 75 %, red from 90 %";
@@ -237,7 +229,7 @@
                 ];
               }
             );
-            booted = panel 17 3 4 (
+            booted = g.at 17 3 4 (
               g.stat {
                 title = "Booted";
                 description = "When the host last booted; reboots are blue lines on the graphs";
@@ -246,7 +238,7 @@
                 options.graphMode = "none";
               }
             );
-            cpu-modes = panel 110 8 8 (
+            cpu-modes = g.at 110 8 8 (
               g.timeseries {
                 title = "CPU by mode";
                 description = "What the cores spend their time on, stacked, as a share of all of them: user and system are work, iowait is waiting for disks, softirq mostly the network. The bands are where the CPU tile turns orange and red";
@@ -268,7 +260,7 @@
                 ];
               }
             );
-            memory-use = panel 111 8 8 (
+            memory-use = g.at 111 8 8 (
               g.timeseries {
                 title = "Memory";
                 description = "All of the memory, stacked: what processes use, the ZFS ARC (ZFS's read cache, which shrinks when processes need more), and what's available (free and the page cache)";
@@ -311,7 +303,7 @@
                 ];
               }
             );
-            pressure = panel 112 8 8 (
+            pressure = g.at 112 8 8 (
               g.timeseries {
                 title = "Pressure";
                 description = "The share of time some task waited for CPU, memory or I/O (the kernel's pressure stall information). Short spikes are normal; time in the bands means work is queueing";
@@ -327,7 +319,7 @@
                 ];
               }
             );
-            temperatures = panel 120 12 8 (
+            temperatures = g.at 120 12 8 (
               g.timeseries {
                 title = "Temperatures and fans";
                 description = "The hottest sensor of each chip (the CPU's k10temp, NVMe drives, the board's), and on the right axis, dashed, each fan that spins: a fan speeding up with its chip is doing its job. The bands are where the Hottest tile turns orange and red";
@@ -351,40 +343,20 @@
                   )
                 ];
                 overrides = [
-                  {
-                    matcher = {
+                  (g.rightAxis
+                    {
                       id = "byRegexp";
                       options = ".* rpm$";
-                    };
-                    properties = [
-                      {
-                        id = "unit";
-                        value = "rotrpm";
-                      }
-                      {
-                        id = "custom.axisPlacement";
-                        value = "right";
-                      }
-                      {
-                        id = "custom.thresholdsStyle";
-                        value.mode = "off";
-                      }
-                      {
-                        id = "custom.lineStyle";
-                        value = {
-                          fill = "dash";
-                          dash = [
-                            8
-                            6
-                          ];
-                        };
-                      }
-                    ];
-                  }
+                    }
+                    {
+                      unit = "rotrpm";
+                      fillOpacity = null;
+                    }
+                  )
                 ];
               }
             );
-            network = panel 121 12 8 (
+            network = g.at 121 12 8 (
               g.timeseries {
                 title = "Network";
                 description = "Each physical interface (one with a link speed): received above the line, sent below";
@@ -405,7 +377,7 @@
                 ];
               }
             );
-            disk-busy = panel 130 12 8 (
+            disk-busy = g.at 130 12 8 (
               g.statusHistory {
                 title = "Disk load";
                 description = "How busy each disk was, in slices of the range: the share of time it had I/O in flight. Orange from 60 %, red from 90 %; a disk red for long is the pool's bottleneck";
@@ -419,7 +391,7 @@
                 ];
               }
             );
-            disk-throughput = panel 131 6 8 (
+            disk-throughput = g.at 131 6 8 (
               g.timeseries {
                 title = "Disk throughput";
                 description = "Every disk together: read above the line, written below";
@@ -434,7 +406,7 @@
                 ];
               }
             );
-            nfs = panel 132 6 8 (
+            nfs = g.at 132 6 8 (
               g.piechart {
                 title = "NFS requests";
                 description = "What the NFS clients (the cluster's pods among them) asked of the server over the range, by operation";
