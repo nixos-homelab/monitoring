@@ -1,0 +1,17 @@
+name: Pins
+
+# Never runs. Dependabot's github-actions ecosystem bumps the refs below
+# (repositories without an action.yml too), which homelab-shared's
+# lib.pins.refs reads: sources that are neither images nor flake inputs, their
+# hashes in ../pins.lock
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  pins:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+    # The JSON schemas of the dashboards, which follow the SDK's releases, not Grafana's
+    - uses: grafana/grafana-foundation-sdk@v0.0.22

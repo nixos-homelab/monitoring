@@ -72,6 +72,7 @@
       }:
       let
         features = lib.attrValues config.homelab.features;
+        dashboards = import ./nix/lib/dashboards { inherit self inputs lib; };
       in
       {
         imports = [
@@ -85,8 +86,11 @@
             entries = import ./nix/lib/entries.nix { inherit lib; };
             # The log pipeline of a configuration on its examples
             logs = import ./nix/lib/logs { inherit self inputs lib; };
-            # Dashboard builders for homelab.grafana.dashboards
-            grafana = import ./nix/lib/grafana.nix { inherit lib; };
+            # Dashboard builders for homelab.grafana.dashboards, and `check`, the dashboards of a configuration against
+            # the JSON schemas of the Grafana Foundation SDK
+            grafana = import ./nix/lib/grafana.nix { inherit lib; } // {
+              inherit (dashboards) check;
+            };
             # The PromQL of the alert rules through promtool
             alerts = import ./nix/lib/alerts.nix { inherit self inputs lib; };
             # The workloads of a configuration without the implementations of contracts
@@ -121,8 +125,11 @@
                 # Rules through the builder for both datasources and a contact point notified of critical alerts;
                 # the check drops the last rule and expects the prune to delete it
                 grafana.alerting = import ./nix/checks/alerting.nix { inherit (self.lib) grafana; };
+                # For lock-images, which locks the sources the manifests check names
+                cluster.sourceLocks.${toString ./.github/pins.lock}.${schemas.key} = schemas.unlocked;
               };
             };
+            schemas = dashboards.schemas pkgs;
             machine = inputs.nixpkgs.lib.nixosSystem {
               specialArgs.inputs = hostInputs;
               modules =
@@ -201,6 +208,11 @@
                 (inputs.homelab-shared.lib.images.pinned pkgs ./nix/modules/grafana/Dockerfile)."grafana/grafana";
               payload = manifests.passthru.manifests;
               postgresql = machine.config.homelab.postgresql.image.package;
+            };
+            # The dashboards against the JSON schemas of the Grafana Foundation SDK
+            checks.dashboards = self.lib.grafana.check {
+              inherit pkgs;
+              inherit (machine) config;
             };
             # The alert rules' PromQL through promtool
             checks.promql = self.lib.alerts.check {

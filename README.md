@@ -165,6 +165,21 @@ second series of a time series on the right axis, dashed:
 `overrides = [ (rightAxis "queued jobs" { unit = "short"; }) ];`. A dashboard can also be a JSON file
 (`dashboards.<name>.dashboard = ./board.json;`).
 
+`lib.grafana.check`, called as `lib.logs.check` is, validates every dashboard of `homelab.grafana.dashboards` against
+the JSON schemas of the [Grafana Foundation SDK](https://github.com/grafana/grafana-foundation-sdk): the resource, the
+options and custom field config of each panel and each query. It fails on a misspelt or unknown field, which Grafana
+accepts and ignores. The schemas move with releases of the SDK, pinned in `.github/workflows/pins.yaml`, not with
+Grafana. A dashboard in a format other than v2 fails, and the options of `alertlist` panels go unchecked, as the SDK has
+no schema for them.
+
+```nix
+checks.dashboards = inputs.homelab-monitoring.lib.grafana.check {
+  inherit pkgs;
+  inputs = inputs // { homelab-media = self; };
+  modules = features ++ [ ./nix/hosts/plex.nix ];
+};
+```
+
 ### Screenshots
 
 `lib.screenshots` renders dashboards without a cluster: the pinned Grafana

@@ -1,12 +1,13 @@
 name: Lock images
 
 # Dependabot bumps the FROM lines of the Dockerfiles that lib.images.pinned
-# reads, and in flake.lock what names the images of lib.images.locked and
-# chart (a chart, k8sss), and the image in a static manifest Dependabot
-# reads (node-exporter.yaml); this commits the matching images.lock
+# reads, in flake.lock what names the images of lib.images.locked and chart
+# (a chart, k8sss), the image in a static manifest Dependabot reads
+# (node-exporter.yaml), and the sources pinned in pins.yaml; this commits the
+# matching images.lock and pins.lock
 on:
   pull_request:
-    paths: ['**/Dockerfile', 'flake.lock', 'nix/modules/*/*.yaml']
+    paths: ['**/Dockerfile', 'flake.lock', 'nix/modules/*/*.yaml', '.github/workflows/pins.yaml']
 
 permissions:
   contents: read
