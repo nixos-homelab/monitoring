@@ -406,7 +406,7 @@
             };
             deployments.grafana.spec.template = {
               # Grafana provisions alerting at start only
-              metadata.annotations."homelab/alerting-checksum" = builtins.hashString "sha256" (
+              metadata.annotations."cluster.local/alerting-checksum" = builtins.hashString "sha256" (
                 provisioningJSON + keep + prune
               );
               spec = {

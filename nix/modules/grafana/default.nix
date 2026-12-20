@@ -35,6 +35,59 @@ in
       dashboardJSON =
         d:
         if builtins.isPath d.dashboard then builtins.readFile d.dashboard else builtins.toJSON d.dashboard;
+      configData = {
+        "grafana.ini" = builtins.readFile ./grafana.ini;
+        "datasources.yaml" = builtins.toJSON {
+          apiVersion = 1;
+          datasources =
+            lib.optional config.homelab.mimir.present {
+              name = "Mimir";
+              uid = self.lib.grafana.mimirUid;
+              type = "prometheus";
+              isDefault = false;
+              access = "proxy";
+              typeLogoUrl = "/public/app/plugins/datasource/prometheus/img/mimir_logo.svg";
+              url = "http://mimir.mimir:8080/prometheus";
+              jsonData = {
+                httpMethod = "POST";
+                prometheusType = "Mimir";
+                prometheusVersion = "2.16.0";
+                queryTimeout = "120s";
+                timeInterval = "30s";
+              };
+            }
+            ++ lib.optional config.homelab.loki.present {
+              name = "Loki";
+              uid = self.lib.grafana.lokiUid;
+              type = "loki";
+              isDefault = false;
+              access = "proxy";
+              url = "http://loki.loki:3100";
+            };
+          # By name and org, as Grafana takes them: a bare name stops its provisioning, and Grafana with it
+          deleteDatasources =
+            lib.optional (!config.homelab.mimir.present) {
+              name = "Mimir";
+              orgId = 1;
+            }
+            ++ lib.optional (!config.homelab.loki.present) {
+              name = "Loki";
+              orgId = 1;
+            };
+        };
+        "dashboards.yaml" = builtins.toJSON {
+          apiVersion = 1;
+          providers = map (folder: {
+            name = folder;
+            inherit folder;
+            type = "file";
+            disableDeletion = false;
+            allowUiUpdates = false;
+            updateIntervalSeconds = 30;
+            options.path = folderDir folder;
+          }) folders;
+        };
+      };
     in
     {
       imports = [
@@ -205,81 +258,35 @@ in
               ) cfg.dashboards;
             }
             {
-              configMaps.grafana.data = {
-                "grafana.ini" = builtins.readFile ./grafana.ini;
-                "datasources.yaml" = builtins.toJSON {
-                  apiVersion = 1;
-                  datasources =
-                    lib.optional config.homelab.mimir.present {
-                      name = "Mimir";
-                      uid = self.lib.grafana.mimirUid;
-                      type = "prometheus";
-                      isDefault = false;
-                      access = "proxy";
-                      typeLogoUrl = "/public/app/plugins/datasource/prometheus/img/mimir_logo.svg";
-                      url = "http://mimir.mimir:8080/prometheus";
-                      jsonData = {
-                        httpMethod = "POST";
-                        prometheusType = "Mimir";
-                        prometheusVersion = "2.16.0";
-                        queryTimeout = "120s";
-                        timeInterval = "30s";
-                      };
+              configMaps.grafana.data = configData;
+              deployments.grafana.spec.template = {
+                # A subPath mount never follows its ConfigMap, so the pod is replaced when the files change
+                metadata.annotations."cluster.local/config-checksum" = builtins.hashString "sha256" (
+                  builtins.toJSON configData
+                );
+                spec.volumes = {
+                  config.configMap.name = "grafana";
+                  tmp.emptyDir = { };
+                }
+                // lib.listToAttrs (
+                  map (
+                    folder:
+                    lib.nameValuePair "dashboards-${folderIndex folder}" {
+                      projected.sources = lib.mapAttrsToList (name: _: {
+                        configMap = {
+                          name = "grafana-dashboard-${name}";
+                          items = [
+                            {
+                              key = "${name}.json";
+                              path = "${name}.json";
+                            }
+                          ];
+                        };
+                      }) (lib.filterAttrs (_: d: d.folder == folder) cfg.dashboards);
                     }
-                    ++ lib.optional config.homelab.loki.present {
-                      name = "Loki";
-                      uid = self.lib.grafana.lokiUid;
-                      type = "loki";
-                      isDefault = false;
-                      access = "proxy";
-                      url = "http://loki.loki:3100";
-                    };
-                  # By name and org, as Grafana takes them: a bare name stops its provisioning, and Grafana with it
-                  deleteDatasources =
-                    lib.optional (!config.homelab.mimir.present) {
-                      name = "Mimir";
-                      orgId = 1;
-                    }
-                    ++ lib.optional (!config.homelab.loki.present) {
-                      name = "Loki";
-                      orgId = 1;
-                    };
-                };
-                "dashboards.yaml" = builtins.toJSON {
-                  apiVersion = 1;
-                  providers = map (folder: {
-                    name = folder;
-                    inherit folder;
-                    type = "file";
-                    disableDeletion = false;
-                    allowUiUpdates = false;
-                    updateIntervalSeconds = 30;
-                    options.path = folderDir folder;
-                  }) folders;
-                };
+                  ) folders
+                );
               };
-              deployments.grafana.spec.template.spec.volumes = {
-                config.configMap.name = "grafana";
-                tmp.emptyDir = { };
-              }
-              // lib.listToAttrs (
-                map (
-                  folder:
-                  lib.nameValuePair "dashboards-${folderIndex folder}" {
-                    projected.sources = lib.mapAttrsToList (name: _: {
-                      configMap = {
-                        name = "grafana-dashboard-${name}";
-                        items = [
-                          {
-                            key = "${name}.json";
-                            path = "${name}.json";
-                          }
-                        ];
-                      };
-                    }) (lib.filterAttrs (_: d: d.folder == folder) cfg.dashboards);
-                  }
-                ) folders
-              );
               # The catch-all rule of the workload, adding the headers of the admin login grafana trusts
               hTTPRoutes.grafana.spec.rules = lib.mkForce [
                 {
