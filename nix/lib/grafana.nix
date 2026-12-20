@@ -934,7 +934,7 @@ in
   # Its queries as one table, a row per series with its labels as columns: Grafana makes a frame per series otherwise,
   # and the table shows only the first. Every label is a column, so a query aggregates to the labels the table is
   # about (`max by (namespace, deployment) (...)`), which also drops __name__ and the scrape's labels; `merge` then
-  # joins the queries' rows on those
+  # joins the queries' rows on those. Loki queries have no `format` and stay as they are
   table =
     args:
     panel "table" (
@@ -942,17 +942,20 @@ in
       // {
         queries = map (
           q:
-          q
-          // {
-            spec = q.spec // {
-              query = q.spec.query // {
-                spec = {
-                  format = "table";
-                }
-                // q.spec.query.spec;
+          if q.spec.query.group == "prometheus" then
+            q
+            // {
+              spec = q.spec // {
+                query = q.spec.query // {
+                  spec = {
+                    format = "table";
+                  }
+                  // q.spec.query.spec;
+                };
               };
-            };
-          }
+            }
+          else
+            q
         ) (args.queries or [ ]);
       }
     );
