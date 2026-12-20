@@ -28,7 +28,7 @@ pkgs.testers.runNixOSTest {
       homelab = {
         k3s = {
           bundledNetworking = true;
-          dataDir = lib.mkForce "/var/lib/k3s";
+          dataDir = "/var/lib/k3s";
         };
         # The volumes of PostgreSQL, Alloy and Loki, directories on the node
         local-path.enable = true;
