@@ -151,6 +151,10 @@
               deadnix --fail --no-lambda-pattern-names ${self}
               touch $out
             '';
+            checks.formatting = pkgs.runCommand "formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
+              find ${self} -name '*.nix' -exec nixfmt --check {} +
+              touch $out
+            '';
             # Each workload feature evaluates with k3s and the host modules of shared and of the feature, and nothing else
             checks.alone = inputs.homelab-shared.lib.checks.alone {
               inherit pkgs;
