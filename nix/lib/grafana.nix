@@ -98,7 +98,8 @@ let
       };
 
   # What a panel of a plugin looks like unless it says otherwise: stats small with a sparkline of their range, time
-  # series with a multi-series tooltip, bar gauges horizontal with their names readable on the left
+  # series with a multi-series tooltip, bar gauges horizontal with their names readable on the left. Options at the
+  # value Grafana fills in are there because the dashboard schema of lib.grafana.check requires them
   defaultOptions = {
     stat = {
       graphMode = "area";
@@ -107,6 +108,7 @@ let
       textMode = "auto";
       wideLayout = true;
       showPercentChange = false;
+      percentChangeColorMode = "standard";
       orientation = "auto";
       text = {
         titleSize = 12;
@@ -135,6 +137,12 @@ let
       minVizHeight = 14;
       maxVizHeight = 20;
       minVizWidth = 8;
+      legend = {
+        showLegend = false;
+        displayMode = "list";
+        placement = "bottom";
+        calcs = [ ];
+      };
       reduceOptions = {
         calcs = [ "lastNotNull" ];
         fields = "";
@@ -144,6 +152,10 @@ let
     gauge = {
       showThresholdMarkers = true;
       showThresholdLabels = false;
+      sizing = "auto";
+      minVizWidth = 75;
+      minVizHeight = 75;
+      orientation = "auto";
       reduceOptions = {
         calcs = [ "lastNotNull" ];
         fields = "";
@@ -162,6 +174,7 @@ let
       };
     };
     table = {
+      frameIndex = 0;
       showHeader = true;
       cellHeight = "sm";
     };
@@ -192,10 +205,12 @@ let
     piechart = {
       pieType = "donut";
       displayLabels = [ ];
+      orientation = "auto";
       legend = {
         displayMode = "table";
         placement = "right";
         showLegend = true;
+        calcs = [ ];
         values = [
           "value"
           "percent"
@@ -210,6 +225,10 @@ let
         fields = "";
         values = false;
       };
+    };
+    heatmap = {
+      showValue = "auto";
+      exemplars.color = "rgba(255,0,255,0.7)";
     };
   };
   # Panels coloured by their thresholds rather than a palette: each cell or bar shows its level
