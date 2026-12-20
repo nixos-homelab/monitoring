@@ -108,7 +108,7 @@ in
         assertions = [
           {
             assertion = config.homelab.postgresql.present;
-            message = "Grafana depends on the PostgreSQL service. Import `homelab-storage.nixosModules.postgresql` and enable it with `homelab.postgresql.enable=true`";
+            message = "Grafana depends on the PostgreSQL service. Import `homelab-storage.nixosModules.postgresql` and leave `homelab.postgresql.enable` on";
           }
           {
             assertion = cfg.homeDashboard == null || cfg.dashboards ? ${cfg.homeDashboard};
