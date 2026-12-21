@@ -45,10 +45,12 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
   `homelab.grafana.dashboards.<name>` provisions a dashboard (read-only in
   the UI), and `homelab.grafana.homeDashboard` makes one Grafana's home. The health rows and graphs of the modules
   (`homelab.grafana.home`) make a Home dashboard, which is the home by default.
-  `homelab.grafana.alerting` provisions alert rules and where they notify (see Alerting below).
-  The agents of the configuration get [mcp-grafana](https://github.com/grafana/mcp-grafana) as the MCP server
-  `grafana` (`homelab.mcp.servers` of `homelab-development`), with the read tools only, signed in as a Viewer
-  through the login headers Grafana trusts.
+  `homelab.grafana.alerting` provisions alert rules and where they notify (see Alerting below). It imports
+  grafana-mcp.
+- **grafana-mcp**: [mcp-grafana](https://github.com/grafana/mcp-grafana) as the MCP server `grafana` of the agents of
+  the configuration (`homelab.mcp.servers` of `homelab-development`), with the read tools only, signed in as a Viewer
+  through the login headers Grafana trusts. It imports the Grafana contract and not the workload, so a configuration
+  whose agents reach a Grafana that runs elsewhere imports it alone.
 - **grafana-contract**: the options of Grafana that other modules read and write, without the module that runs it:
   the Home dashboard (`homelab.grafana.home`), `overviews`, the rows and variables of the Workload dashboard
   (`drilldown`), `signals`, the alert groups and `homelab.grafana.alerting.enable`. `homelab.grafana.present` is

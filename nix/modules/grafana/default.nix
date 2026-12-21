@@ -8,6 +8,7 @@ let
   inherit (config.homelab.features)
     alloy-contract
     grafana-contract
+    grafana-mcp
     homepage
     loki-contract
     mimir-contract
@@ -93,10 +94,10 @@ in
       imports = [
         alloy-contract
         grafana-contract
+        grafana-mcp
         homepage
         loki-contract
         mimir-contract
-        inputs.homelab-development.nixosModules.mcp
         inputs.homelab-shared.nixosModules.cluster
         inputs.homelab-shared.nixosModules.homepage-contract
         inputs.homelab-storage.nixosModules.postgresql-contract

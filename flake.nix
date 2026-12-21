@@ -180,6 +180,7 @@
               features = lib.getAttrs [
                 "alloy"
                 "grafana"
+                "grafana-mcp"
                 "kube-state-metrics"
                 "loki"
                 "mimir"
