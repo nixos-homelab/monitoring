@@ -81,6 +81,7 @@
       in
       {
         imports = [
+          inputs.homelab-shared.flakeModules.checks
           ./nix/features.nix
           (inputs.import-tree ./nix/modules)
         ];
@@ -153,26 +154,6 @@
             };
           in
           {
-            # One lock node per homelab repo
-            checks.flake-lock = inputs.homelab-shared.lib.checks.flakeLock {
-              inherit pkgs;
-              lockFile = ./flake.lock;
-            };
-            # The follows that flake-edit derives from the lock
-            checks.flake-follows = inputs.homelab-shared.lib.checks.flakeFollows {
-              inherit pkgs;
-              flake = ./flake.nix;
-              lockFile = ./flake.lock;
-            };
-            # Dead Nix code. Pattern names stay: modules take { config, lib, pkgs, ... } whether they use them or not
-            checks.deadnix = pkgs.runCommand "deadnix" { nativeBuildInputs = [ pkgs.deadnix ]; } ''
-              deadnix --fail --no-lambda-pattern-names ${self}
-              touch $out
-            '';
-            checks.formatting = pkgs.runCommand "formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
-              find ${self} -name '*.nix' -exec nixfmt --check {} +
-              touch $out
-            '';
             # Each workload feature evaluates with k3s and the host modules of shared and of the feature, and nothing else
             checks.alone = inputs.homelab-shared.lib.checks.alone {
               inherit pkgs;
@@ -208,11 +189,7 @@
               inherit pkgs;
               inherit (machine) config;
             };
-            # nix build .#screenshots.<dashboard>[.<scenario>]; legacyPackages, as the renders nest
-            legacyPackages.screenshots = self.lib.screenshots.forDashboards {
-              inherit pkgs;
-              inherit (machine.config.homelab.grafana) dashboards;
-            };
+
             # The pinned Grafana on the payload the manifests check rendered
             checks.grafana = import ./nix/checks/grafana.nix {
               inherit pkgs;
@@ -248,10 +225,8 @@
             };
             # The VM tests, under the NixOS test driver (needs KVM): `nix build .#nixosTests.<name>`. They stay out of the
             # checks, so a plain `nix flake check` takes minutes; CI runs both
-            legacyPackages.nixosTests = {
-              # Grafana with storage's PostgreSQL, and Alloy shipping the pods' and the journal's logs to Loki, on one node
-              # on k3s' bundled network
-              monitoring = import ./nix/tests/monitoring.nix {
+            legacyPackages =
+              (import ./nix/tests/monitoring.nix {
                 inherit
                   features
                   shared
@@ -261,14 +236,14 @@
                   inputs
                   pkgs
                   ;
+              })
+              // {
+                # nix build .#screenshots.<dashboard>[.<scenario>]; legacyPackages, as the renders nest
+                screenshots = self.lib.screenshots.forDashboards {
+                  inherit pkgs;
+                  inherit (machine.config.homelab.grafana) dashboards;
+                };
               };
-            };
-            # That the VM tests evaluate, without building or running them
-            checks.nixos-tests = pkgs.writeText "nixos-tests" (
-              lib.concatMapStringsSep "\n" (test: builtins.unsafeDiscardOutputDependency test.drvPath) (
-                lib.attrValues config.legacyPackages.nixosTests
-              )
-            );
             packages = {
               options-docs = inputs.docs.lib.docs.options {
                 inherit pkgs;

@@ -12,24 +12,30 @@
   inputs,
   pkgs,
 }:
-pkgs.testers.runNixOSTest {
+inputs.homelab-shared.lib.vm.suite {
+  inherit pkgs;
+  cases = [
+    {
+      name = "alloy";
+      files = [ ../modules/alloy/test.py ];
+    }
+    {
+      name = "grafana";
+      files = [ ../modules/grafana/test.py ];
+    }
+  ];
   name = "monitoring";
   node.specialArgs.inputs = hostInputs;
   nodes.node =
-    { lib, pkgs, ... }:
+    { pkgs, ... }:
     {
       imports =
         shared
         ++ [ inputs.homelab-storage.nixosModules.local-path ]
         ++ features
         ++ builtins.attrValues hosts
-        ++ [ inputs.homelab-shared.lib.checks.fixture ];
-      networking.hostName = lib.mkForce "node";
+        ++ [ inputs.homelab-shared.lib.vm.bundled ];
       homelab = {
-        k3s = {
-          bundledNetworking = true;
-          dataDir = "/var/lib/k3s";
-        };
         # The volumes of PostgreSQL, Alloy and Loki, directories on the node
         local-path.enable = true;
         workloads.securityContext = {
@@ -49,26 +55,7 @@ pkgs.testers.runNixOSTest {
         systemd-exporter.enable = false;
         zfs-exporter.enable = false;
       };
-      # The units a real machine has, which store the Secrets as soon as k3s is up, before the pods that need them start
-      setup-secrets = {
-        enable = true;
-        autoSetup = true;
-      };
-      # On a real machine a filesystem of its own, which exists before k3s starts
-      systemd.tmpfiles.rules = [
-        "d /var/lib/k3s 0700 root root -"
-      ];
       environment.systemPackages = [ pkgs.curl ];
-      # k3s waits for a default route; the test network has none
-      networking.defaultGateway = {
-        address = "192.168.1.254";
-        interface = "eth1";
-      };
-      virtualisation = {
-        memorySize = 6144;
-        cores = 4;
-        diskSize = 8192;
-      };
+      virtualisation.memorySize = 6144;
     };
-  testScript = builtins.readFile ./monitoring.py;
 }

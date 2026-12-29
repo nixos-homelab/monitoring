@@ -305,3 +305,9 @@ from files before, and has Grafana delete the difference. Only what carries the 
 the UI stay. A change to the alerting restarts Grafana. `lib.alerts.check` runs the PromQL of the alert rules through
 promtool, called as `lib.logs.check` is, on a machine with Alloy and Grafana of this repo; `lib.logs.queries` runs
 their LogQL through the pinned Loki.
+
+## VM tests
+
+`nix build -L --no-link .#nixosTests.monitoring` runs both cases on one node.
+Use `.#testCases.monitoring.alloy` for log delivery to Loki or
+`.#testCases.monitoring.grafana` for dashboard provisioning and PostgreSQL.
